@@ -1,5 +1,5 @@
 ﻿using Zork1.Library;
 using Zork1;
 
-MainLoop controller = new MainLoop(new Zork1GUE());
-MainLoop.Run();
+MainLoop controller = new(new Zork1GUE());
+controller.Run();

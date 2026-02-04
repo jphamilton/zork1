@@ -20,7 +20,7 @@ public class MainLoop
         Context.Story = story ?? throw new ArgumentNullException(nameof(story));
     }
 
-    public static void Run()
+    public void Run()
     {
         Context.Story.Initialize();
 
