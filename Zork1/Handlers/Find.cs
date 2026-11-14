@@ -29,7 +29,7 @@ public class Find : Sub
             return Print("You have it.");
         }
 
-        if (Location.Has(noun))
+        if (Location.Has(noun) || noun.In(Location))
         {
             return Print("It's right here.");
         }

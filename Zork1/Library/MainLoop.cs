@@ -101,7 +101,7 @@ public class MainLoop
 
         _previous = null;
 
-        Frame f = null;
+        Frame tempFrame;
 
         bool isAgain = frame.Sub is Again;
 
@@ -109,7 +109,7 @@ public class MainLoop
         {
             if (_lastAction != null)
             {
-                f = _lastAction;
+                tempFrame = _lastAction;
             }
             else
             {
@@ -119,16 +119,16 @@ public class MainLoop
         }
         else
         {
-            f = frame;
+            tempFrame = frame;
         }
 
-        var action = new Command(f);
+        var action = new Command(tempFrame);
 
         var status = action.Run();
 
         if (status.Success && !isAgain)
         {
-            _lastAction = f;
+            _lastAction = tempFrame;
         }
 
         // check if lights came on or off or if we moved into a dark room
