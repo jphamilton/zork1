@@ -11,6 +11,7 @@ public class MaintenanceRoom : Room
     public MaintenanceRoom()
     {
         DryLand = true;
+        Light = true;
     }
 
     public override void Initialize()

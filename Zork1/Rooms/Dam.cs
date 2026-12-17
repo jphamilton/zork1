@@ -25,7 +25,7 @@ public class Dam : Room
 
             if (Flags.LowTide && Flags.DamOpen)
             {
-                sb.Append("You are standing on the top of the Flood Control Dam #3, which was quite a tourist attraction in times far distant. There are paths to the north, south, and west, and a scramble down.");
+                sb.Append("The sluice gates are open, and water rushes through the dam. The water level behind the dam is low.");
             }
             else if (Flags.DamOpen)
             {

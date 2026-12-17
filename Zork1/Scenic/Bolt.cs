@@ -26,7 +26,8 @@ public class Bolt : Object
 
             if (Second is not Wrench)
             {
-                return Print($"The bolt won't turn using the {Second}.");
+                var tool = Second == null ? "your hands" : $"the {Second}";
+                return Print($"The bolt won't turn using {tool}.");
             }
 
             if (!Flags.Gate)
@@ -44,7 +45,7 @@ public class Bolt : Object
                 Print("The sluice gates close and water starts to collect behind the dam.");
 
                 Clock.Queue(dam.RisingWater, 8);
-                Clock.Queue(dam.LowerWater, 0);
+                Clock.Interrupt(dam.LowerWater);
 
                 return true;
             }
@@ -54,7 +55,7 @@ public class Bolt : Object
             Print("The sluice gates open and water pours through the dam.");
 
             Clock.Queue(dam.LowerWater, 8);
-            Clock.Queue(dam.RisingWater, 0);
+            Clock.Interrupt(dam.RisingWater);
 
             return true;
         });
