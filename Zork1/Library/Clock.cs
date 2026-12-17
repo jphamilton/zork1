@@ -11,6 +11,14 @@ public static class Clock
 
     public static bool Wait { get; set; }
 
+    public static void Clear()
+    {
+        _daemons.Clear();
+        _clock.Clear();
+        _running = false;
+        Wait = false;
+    }
+
     public static bool Run(bool noTurn)
     {
         if (Wait)

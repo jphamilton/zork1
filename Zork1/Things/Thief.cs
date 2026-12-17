@@ -136,8 +136,13 @@ public partial class Thief : Villain
 
         Concealed = true;
 
-        foreach (var obj in treasure_room.Items)
+        foreach (var obj in treasure_room.Children.ToList())
         {
+            if (obj == this)
+            {
+                continue;
+            }
+
             obj.Concealed = false;
         }
     }

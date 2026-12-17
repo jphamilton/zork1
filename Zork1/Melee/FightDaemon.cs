@@ -20,37 +20,59 @@ public class FightDaemon : Object
 
         bool fightInProgress = false;
 
-        foreach (var villain in GetVillains())
+        foreach (var villain in AllVillains())
         {
-            var def = villain.Definition;
+            var present = villain.Parent == Player.Location && !villain.Concealed;
 
-            if (villain is Thief thief && thief.Engrossed)
+            if (present)
             {
-                thief.Engrossed = false;
+                var def = villain.Definition;
+
+                if (villain is Thief thief && thief.Engrossed)
+                {
+                    thief.Engrossed = false;
+                    continue;
+                }
+
+                if (villain.Strength < 0)
+                {
+                    int wakeUpChance = def.WakeUpChance;
+
+                    if (wakeUpChance > 0 && Random.Between(1, 100) <= wakeUpChance)
+                    {
+                        def.WakeUpChance = 0;
+                        villain.CheckStrength();
+                        continue;
+                    }
+
+                    def.WakeUpChance += 25;
+                    continue;
+                }
+
+                if (!villain.Fight && !villain.FightAction(CombatFlags.ATTACKED))
+                {
+                    continue;
+                }
+
+                fightInProgress = true;
                 continue;
             }
 
-            if (villain.Strength < 0) // villain is unconscious
+            // Left behind: recover a dropped weapon, end the fight, and wake up.
+            if (villain.Fight)
             {
-                int wakeUpChance = def.WakeUpChance;
-
-                if (wakeUpChance > 0 && Random.Between(1, 100) <= wakeUpChance)
-                {
-                    def.WakeUpChance = 0;       // reset chance
-                    villain.CheckStrength();    // attempt to wake up
-                    continue; // Skip attack if just woke up or still unconscious
-                }
-
-                def.WakeUpChance += 25; // Increase chance for next turn
-                continue; // still unconscious, skip attack
+                villain.FightAction(CombatFlags.DISARMED);
             }
 
-            if (!villain.Fight && !villain.FightAction(CombatFlags.ATTACKED))
+            if (villain is Thief absentThief)
             {
-                continue; // if not fighting and can't be forced to, skip
+                absentThief.Engrossed = false;
             }
 
-            fightInProgress = true; // at least one villain is fighting
+            player.Staggered = false;
+            villain.Staggered = false;
+            villain.Fight = false;
+            villain.CheckStrength();
         }
 
         if (!fightInProgress)
@@ -63,27 +85,29 @@ public class FightDaemon : Object
 
     private bool DoFight()
     {
-        int consecutiveOutTurns = 0; // 'out' in Inform, counts turns player is knocked out
+        // Rounds left in which the player is a sitting duck. 0 means this blow is a normal swing.
+        var unconsciousRounds = 0;
 
         do
         {
-            bool anyVillainAttacked = false;
-
             foreach (var villain in GetVillains())
             {
-                if (villain.FightAction(CombatFlags.DISARMED)) // if villain decides to disengage, skip
+                if (!villain.Fight)
                 {
                     continue;
                 }
 
-                CombatOutcome blowResult = VillainBlow(villain);
+                if (villain.FightAction(CombatFlags.DISARMED))
+                {
+                    continue;
+                }
 
-                anyVillainAttacked = true;
+                var blowResult = VillainBlow(villain, unconsciousRounds > 0);
 
                 if (blowResult == CombatOutcome.Knockout)
                 {
-                    // player knocked out for 1-3 turns
-                    consecutiveOutTurns = 1 + Random.Between(1, 3);
+                    // random(3) is 1..3, so this is 2, 3, or 4 rounds including the one just thrown.
+                    unconsciousRounds = 1 + Random.Number(1, 4);
                 }
             }
 
@@ -92,20 +116,21 @@ public class FightDaemon : Object
                 return false;
             }
 
-            // If no villains attacked this round and player isn't knocked out, stop fighting
-            if (!anyVillainAttacked && consecutiveOutTurns == 0)
+            if (unconsciousRounds == 0)
             {
                 return true;
             }
 
-            if (consecutiveOutTurns > 0)
-            {
-                consecutiveOutTurns--;
-            }
+            unconsciousRounds--;
+        }
+        while (unconsciousRounds > 0);
 
-        } while (consecutiveOutTurns > 0); // keep fighting if player is still knocked out
+        return true;
+    }
 
-        return true; // fight finished (player is no longer out cold, or all active villains dealt with)
+    private static IEnumerable<Villain> AllVillains()
+    {
+        return MeleeDefinitions.VillainDefinitions.Select(x => x.Villain);
     }
 
     private static List<Villain> GetVillains()
@@ -141,7 +166,7 @@ public class FightDaemon : Object
 
         int playerBaseStrength = Player.FightStrength(false); // Player's strength before dynamic adjustments
 
-        var playerWeapon = Context.Second?.Weapon == true ? Context.Second : null;
+        var playerWeapon = MeleeDefinitions.FindWeapon(player);
 
         CombatOutcome result;
 
@@ -159,7 +184,7 @@ public class FightDaemon : Object
             }
 
             // if player is staggered and has a weapon, 25% chance to lose it instead.
-            if (result == CombatOutcome.Stagger && playerWeapon != null && Random.Between(1, 100) <= 25)
+            if (result == CombatOutcome.Stagger && playerWeapon != null && Random.Probability(25))
             {
                 result = CombatOutcome.LoseWeapon;
             }

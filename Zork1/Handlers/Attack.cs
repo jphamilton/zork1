@@ -93,63 +93,49 @@ public abstract class Combat : Sub
             playerStrength = 1;
         }
 
-        var villainStrength = villain.FightStrength(playerWeapon);
+        // Weapon penalty is already folded into this. Wounds apply to it, then it is stored.
+        var defense = villain.FightStrength(playerWeapon);
         var villainWeapon = villain.GetWeapon();
 
         CombatOutcome result;
 
-        // Inform: if ((~~dweapon) || def < 0) { ... res = 3; }
-        if (villainWeapon == null || villainStrength < 0) // Villain unarmed or unconscious/dead
+        if (villainWeapon == null || defense < 0)
         {
-            Print($"The {(villainWeapon == null ? "unarmed " : "")}{(villainStrength < 0 ? "unconscious " : "")}{villain.Name} cannot defend himself: He dies.");
+            Print($"The {(villainWeapon == null ? "unarmed " : "")}{(defense < 0 ? "unconscious " : "")}{villain.Name} cannot defend himself: He dies.");
             result = CombatOutcome.Killed;
         }
         else
         {
-            result = MeleeDefinitions.GetDefensiveResult(villainStrength, playerStrength);
+            result = MeleeDefinitions.GetDefensiveResult(defense, playerStrength);
 
-            // Inform: if (nohesitate) { if (res == 6) { res = 8; } else { res = 9; } }
-            // 'noHesitate' forces more decisive outcomes (Hesitate or SittingDuck)
-            //if (noHesitate)
-            //{
-            //    result = result == CombatOutcome.Stagger ? CombatOutcome.Hesitate : CombatOutcome.SittingDuck;
-            //}
-
-            // Inform: if (res == 6 && dweapon && 25 > random(100)) { res = 7; }
-            if (result == CombatOutcome.Stagger && villainWeapon != null && Random.Between(1, 100) <= 25)
+            if (result == CombatOutcome.Stagger && villainWeapon != null && 25 > Random.Number(100))
             {
                 result = CombatOutcome.LoseWeapon;
             }
 
-            // Inform: Remark(PickOne(Hero_melee-->(res)),noun,second);
-            // noun is villain, second is hero's weapon.
             var heroMessage = MeleeDefinitions.HeroMelee.AttackTypes[(int)result - 1].Messages.Pick();
 
             MeleeRoutine.Remark(heroMessage, second, villain);
         }
 
-        // Inform: if (res ~= 1) { ... } (Apply effects if not a MISS)
         if (result != CombatOutcome.Missed)
         {
             if (result == CombatOutcome.Hesitate) { /* no code */ }
-            else if (result == CombatOutcome.Knockout) { villain.Strength = -Math.Abs(villain.Strength); } // Make strength negative
-            else if (result == CombatOutcome.Killed || result == CombatOutcome.SittingDuck) { villain.Strength = 0; } // Dead
-            else if (result == CombatOutcome.LightWound) { villain.Strength = Math.Max(0, villain.Strength - 1); }
-            else if (result == CombatOutcome.SeriousWound) { villain.Strength = Math.Max(0, villain.Strength - 2); }
+            else if (result == CombatOutcome.Knockout) { defense = -Math.Abs(defense); }
+            else if (result == CombatOutcome.Killed || result == CombatOutcome.SittingDuck) { defense = 0; }
+            else if (result == CombatOutcome.LightWound) { defense = Math.Max(0, defense - 1); }
+            else if (result == CombatOutcome.SeriousWound) { defense = Math.Max(0, defense - 2); }
             else if (result == CombatOutcome.Stagger) { villain.Staggered = true; }
-            else if (result == CombatOutcome.LoseWeapon)
+            else if (result == CombatOutcome.LoseWeapon && villainWeapon != null)
             {
-                // Inform: give dweapon ~scenery; give dweapon weapon; move dweapon to location; SetPronoun('it', dweapon);
-                if (villainWeapon != null)
-                {
-                    villainWeapon.Scenery = false;
-                    villainWeapon.Weapon = true;
-                    villainWeapon.Move(Player.Location);
-                    SetLast.Object(villainWeapon);
-                }
+                villainWeapon.Scenery = false;
+                villainWeapon.Weapon = true;
+                villainWeapon.Move(Player.Location);
+                SetLast.Object(villainWeapon);
             }
         }
-        return VillainResult(villain, villain.Strength, result);
+
+        return VillainResult(villain, defense, result);
     }
 
     public static CombatOutcome VillainResult(Villain villain, int currentStrength, CombatOutcome result)

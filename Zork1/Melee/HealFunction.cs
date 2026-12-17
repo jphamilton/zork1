@@ -15,7 +15,7 @@ public class HealFunction : Object
                 strength = 0;
                 player.Strength = strength;
             }
-            else
+            else if (strength < 0)
             {
                 strength++;
                 player.Strength = strength;
@@ -25,7 +25,7 @@ public class HealFunction : Object
             {
                 if (State.LoadMax < State.LoadAllowed)
                 {
-                    State.LoadMax += 30;
+                    State.LoadMax += 10;
                 }
 
                 Clock.Queue(this, 30);

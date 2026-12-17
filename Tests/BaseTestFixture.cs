@@ -60,6 +60,7 @@ public abstract class BaseTestFixture : IDisposable
     {
         _fakeConsole.Clear();
         _output = null;
+        Zork1.Library.Utilities.Random.ClearScript();
     }
 
     protected void ClearOutput()
@@ -144,6 +145,7 @@ public abstract class BaseTestFixture : IDisposable
                 CurrentRoom.CheckLight(room, State.Lit);
 
                 _previous = null;
+                ClearCommandContext();
 
                 return frame;
             }
@@ -162,7 +164,15 @@ public abstract class BaseTestFixture : IDisposable
             break;
         }
 
+        ClearCommandContext();
         return null;
+    }
+
+    private static void ClearCommandContext()
+    {
+        Context.Verb = null;
+        Context.Noun = null;
+        Context.Second = null;
     }
 
     protected T Inv<T>() where T : Object

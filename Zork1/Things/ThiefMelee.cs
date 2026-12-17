@@ -29,29 +29,32 @@ public partial class Thief : Villain
         stiletto.MoveHere();
         stiletto.Scenery = false;
 
-        var treasures = ThiefDies(Location);
+        var dropped = ThiefDies(Location);
 
         if (Location is TreasureRoom)
         {
-            if (Location.Has<Chalice>())
-            {
-                Print("^The chalice is now safe to take.");
-            }
+            var revealed = new List<Object>();
 
-            if (treasures.Count > 0)
+            foreach (var obj in Location.Children.ToList())
             {
-                foreach (var obj in treasures)
+                if (obj == this || obj is Chalice || obj == player)
                 {
-                    obj.Concealed = false;
+                    continue;
                 }
 
-                Print("^As the thief dies, the power of his magic decreases, and his treasures reappear:");
-                Print(Describer.DisplayList(treasures));
+                obj.Concealed = false;
+                revealed.Add(obj);
             }
 
-        }
+            Print("^The chalice is now safe to take.");
 
-        if (treasures.Count > 0)
+            if (revealed.Count > 0)
+            {
+                Print("^As the thief dies, the power of his magic decreases, and his treasures reappear:");
+                Print(Describer.DisplayList(revealed));
+            }
+        }
+        else if (dropped.Count > 0)
         {
             Print("^His booty remains.");
         }

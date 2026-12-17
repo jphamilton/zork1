@@ -16,6 +16,8 @@ public abstract class Story
 
     public void Initialize()
     {
+        Clock.Clear();
+
         Dictionary.Load();
 
         _syntax.Load();

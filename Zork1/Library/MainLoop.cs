@@ -134,8 +134,12 @@ public class MainLoop
         // check if lights came on or off or if we moved into a dark room
         CurrentRoom.CheckLight(room, wasLit);
 
-        // run daemons
+        // run daemons while Verb/Noun/Second still describe this command
         Clock.Run(frame.Sub.NoTurn);
+
+        Context.Verb = null;
+        Context.Noun = null;
+        Context.Second = null;
 
         return true;
     }

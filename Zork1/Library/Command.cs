@@ -98,10 +98,6 @@ public class Command
             result.Success = dead.Handler(null, null);
         }
 
-        Context.Verb = null;
-        Context.Noun = null;
-        Context.Second = null;
-
         return result;
     }
 

@@ -10,18 +10,72 @@ public static class MeleeDefinitions
     public static MeleeDefinition CyclopsMelee { get; private set; } // NOT USED
     public static MeleeDefinition HeroMelee { get; private set; }
 
-    // Inform's Def1, Def2a, Def2b, Def3a, Def3b, Def3c arrays
-    public static int[] Def1 { get; private set; }
-    public static int[] Def2a { get; private set; }
-    public static int[] Def2b { get; private set; }
-    public static int[] Def3a { get; private set; }
-    public static int[] Def3b { get; private set; }
-    public static int[] Def3c { get; private set; }
-
-    // Inform's Def1_res, Def2_res, Def3_res lookups
-    // These abstract the complex pointer arithmetic in Inform to select the correct DefX array for outcome lookup.
-    // The `random(9) - 1` implies that the chosen `DefX` array will be sampled randomly.
     public static List<VillainDefinitionEntry> VillainDefinitions { get; private set; }
+
+    // Weapons the original HasWeapon routine recognizes, in object-tree order.
+    private static readonly HashSet<Type> HeldWeaponTypes =
+    [
+        typeof(Stiletto),
+        typeof(BloodyAxe),
+        typeof(Sword),
+        typeof(NastyKnife),
+        typeof(RustyKnife)
+    ];
+
+    // r119 Def1. Defender can barely stand. A stronger attacker starts further down the list.
+    private static readonly CombatOutcome[] Helpless =
+    [
+        CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed,
+        CombatOutcome.Stagger, CombatOutcome.Stagger,
+        CombatOutcome.Knockout, CombatOutcome.Knockout,
+        CombatOutcome.Killed, CombatOutcome.Killed, CombatOutcome.Killed, CombatOutcome.Killed, CombatOutcome.Killed
+    ];
+
+    // r119 Def2a. Cautious blows when a strength-2 defender faces a weak attacker.
+    private static readonly CombatOutcome[] OutmatchedCautious =
+    [
+        CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed,
+        CombatOutcome.Stagger, CombatOutcome.Stagger,
+        CombatOutcome.LightWound, CombatOutcome.LightWound,
+        CombatOutcome.Knockout
+    ];
+
+    // r119 Def2b. The punishing list. Stronger attackers slide toward the kills at the end.
+    private static readonly CombatOutcome[] OutmatchedPunishing =
+    [
+        CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed,
+        CombatOutcome.Stagger, CombatOutcome.Stagger,
+        CombatOutcome.LightWound, CombatOutcome.LightWound, CombatOutcome.LightWound,
+        CombatOutcome.Knockout,
+        CombatOutcome.Killed, CombatOutcome.Killed, CombatOutcome.Killed
+    ];
+
+    // r119 Def3a. Attacker is weaker than a defender who can still fight.
+    private static readonly CombatOutcome[] PressingCautious =
+    [
+        CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed,
+        CombatOutcome.Stagger, CombatOutcome.Stagger,
+        CombatOutcome.LightWound, CombatOutcome.LightWound,
+        CombatOutcome.SeriousWound, CombatOutcome.SeriousWound
+    ];
+
+    // r119 Def3b. Attacker and defender are about even.
+    private static readonly CombatOutcome[] PressingEven =
+    [
+        CombatOutcome.Missed, CombatOutcome.Missed, CombatOutcome.Missed,
+        CombatOutcome.Stagger, CombatOutcome.Stagger,
+        CombatOutcome.LightWound, CombatOutcome.LightWound, CombatOutcome.LightWound,
+        CombatOutcome.SeriousWound, CombatOutcome.SeriousWound, CombatOutcome.SeriousWound
+    ];
+
+    // r119 Def3c. Attacker has the defender well beaten.
+    private static readonly CombatOutcome[] PressingDominant =
+    [
+        CombatOutcome.Missed,
+        CombatOutcome.Stagger, CombatOutcome.Stagger,
+        CombatOutcome.LightWound, CombatOutcome.LightWound, CombatOutcome.LightWound, CombatOutcome.LightWound,
+        CombatOutcome.SeriousWound, CombatOutcome.SeriousWound, CombatOutcome.SeriousWound
+    ];
 
     // This method replaces Inform's `SetupMelee` and `SetupMeleeTables` by pre-populating C# structures.
     public static void Initialize()
@@ -322,50 +376,6 @@ public static class MeleeDefinitions
             ])
         });
 
-        // These map to CombatOutcome enums
-        Def1 = [
-            (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed,
-            (int)CombatOutcome.Stagger, (int)CombatOutcome.Stagger,
-            (int)CombatOutcome.Knockout, (int)CombatOutcome.Knockout,
-            (int)CombatOutcome.Killed, (int)CombatOutcome.Killed, (int)CombatOutcome.Killed, (int)CombatOutcome.Killed, (int)CombatOutcome.Killed
-        ];
-
-        Def2a = [
-            (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed,
-            (int)CombatOutcome.Stagger, (int)CombatOutcome.Stagger,
-            (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound,
-            (int)CombatOutcome.Knockout
-        ];
-
-        Def2b = [
-            (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed,
-            (int)CombatOutcome.Stagger, (int)CombatOutcome.Stagger,
-            (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound,
-            (int)CombatOutcome.Knockout,
-            (int)CombatOutcome.Killed, (int)CombatOutcome.Killed, (int)CombatOutcome.Killed
-        ];
-
-        Def3a = [
-            (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed,
-            (int)CombatOutcome.Stagger, (int)CombatOutcome.Stagger,
-            (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound,
-            (int)CombatOutcome.SeriousWound, (int)CombatOutcome.SeriousWound
-        ];
-
-        Def3b = [
-            (int)CombatOutcome.Missed, (int)CombatOutcome.Missed, (int)CombatOutcome.Missed,
-            (int)CombatOutcome.Stagger, (int)CombatOutcome.Stagger,
-            (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound,
-            (int)CombatOutcome.SeriousWound, (int)CombatOutcome.SeriousWound, (int)CombatOutcome.SeriousWound
-        ];
-
-        Def3c = [
-            (int)CombatOutcome.Missed,
-            (int)CombatOutcome.Stagger, (int)CombatOutcome.Stagger,
-            (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound, (int)CombatOutcome.LightWound,
-            (int)CombatOutcome.SeriousWound, (int)CombatOutcome.SeriousWound, (int)CombatOutcome.SeriousWound
-        ];
-
         VillainDefinitions = [
             new VillainDefinitionEntry(Objects.Get<Troll>(), Objects.Get<Sword>(), 1, 0, TrollMelee),
             new VillainDefinitionEntry(Objects.Get<Thief>(), Objects.Get<NastyKnife>(), 1, 0, ThiefMelee),
@@ -373,60 +383,71 @@ public static class MeleeDefinitions
         ];
     }
 
-    public static CombatOutcome GetDefensiveResult(int defensiveStrength, int attackingStrength)
+    /// <summary>
+    /// The nine outcomes a blow can roll. Revision 119 slides a window of nine
+    /// entries down a longer list as the attacker gets stronger, so later entries
+    /// (wounds, knockouts, kills) come into reach.
+    /// </summary>
+    public static IReadOnlyList<CombatOutcome> BlowWindow(int defenderStrength, int attackerStrength)
     {
-        int[] sourceArray;
-        int maxSampleLength = 9; // Most Inform arrays use random(9)
+        CombatOutcome[] outcomes;
+        int offset;
 
-        if (defensiveStrength == 1)
+        if (defenderStrength <= 1)
         {
-            // Inform: if (att > 2) { att = 3; } tbl = Def1_res-->(att - 1);
-            // This part implies mapping of attacker strength to Def1 for strength 1 defender.
-            // For simplicity, we just use Def1 as the source.
-            sourceArray = Def1;
+            var attacker = Math.Clamp(attackerStrength, 1, 3);
+            outcomes = Helpless;
+            offset = attacker - 1;
         }
-        else if (defensiveStrength == 2)
+        else if (defenderStrength == 2)
         {
-            // Inform: if (att > 3) { att = 4; } tbl = Def2_res-->(att - 1);
-            // This maps to Def2a or Def2b based on attacker's strength.
-            if (attackingStrength == 1 || attackingStrength == 2)
+            var attacker = Math.Clamp(attackerStrength, 1, 4);
+
+            if (attacker == 1)
             {
-                sourceArray = Def2a;
+                outcomes = OutmatchedCautious;
+                offset = 0;
             }
             else
             {
-                sourceArray = Def2b; // For att 3 or 4.
+                outcomes = OutmatchedPunishing;
+                offset = attacker - 2;
             }
         }
-        else // defensiveStrength > 2
+        else
         {
-            // Inform: att = att - def; if (att < -1) { att = -2; } else if (att > 1) { att = 2; }
-            // tbl = Def3_res-->(att + 2);
-            // This calculates a 'relative strength' difference and maps it to Def3a/b/c.
-            int relativeStrength = attackingStrength - defensiveStrength;
+            var margin = Math.Clamp(attackerStrength - defenderStrength, -2, 2);
 
-            if (relativeStrength < -1)
+            (outcomes, offset) = margin switch
             {
-                relativeStrength = -2;
-            }
-            else if (relativeStrength > 1)
-            {
-                relativeStrength = 2;
-            }
+                -2 => (PressingCautious, 0),
+                -1 => (PressingCautious, 1),
+                0 => (PressingEven, 0),
+                1 => (PressingEven, 1),
+                _ => (PressingDominant, 0)
+            };
+        }
 
-            switch (relativeStrength)
+        return outcomes.Skip(offset).Take(9).ToArray();
+    }
+
+    public static CombatOutcome GetDefensiveResult(int defensiveStrength, int attackingStrength)
+    {
+        var window = BlowWindow(defensiveStrength, attackingStrength);
+        return window[Random.Number(0, window.Count)];
+    }
+
+    public static Object FindWeapon(Object actor)
+    {
+        foreach (var child in actor.Children)
+        {
+            if (HeldWeaponTypes.Contains(child.GetType()))
             {
-                case -2: sourceArray = Def3c; break;
-                case -1: sourceArray = Def3a; break;
-                case 0: sourceArray = Def3a; break; // Default or implicitly handled
-                case 1: sourceArray = Def3b; break;
-                case 2: sourceArray = Def3b; break;
-                default: sourceArray = Def3a; break; // Fallback if unexpected value
+                return child;
             }
         }
 
-        int randomIndex = Random.Number(0, Math.Min(maxSampleLength, sourceArray.Length));
-        return (CombatOutcome)sourceArray[randomIndex];
+        return null;
     }
 
 }

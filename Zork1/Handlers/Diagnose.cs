@@ -24,27 +24,19 @@ public class Diagnose : Sub
             wounds = 0 - wounds;
         }
 
-        string diagnosis = null;
-
-        switch (wounds)
+        string diagnosis = wounds switch
         {
-            case 0:
-                diagnosis = "You are in perfect health.";
-                break;
-            case 1:
-                diagnosis = "You have a light wound,";
-                break;
-            case 2:
-                diagnosis = "You have several wounds,";
-                break;
-            default:
-                diagnosis = "You have serious wounds,";
-                break;
-        }
+            0 => "You are in perfect health.",
+            1 => "You have a light wound,",
+            2 => "You have a serious wound,",
+            3 => "You have several wounds,",
+            _ => "You have serious wounds,"
+        };
 
         if (wounds > 0)
         {
-            diagnosis += $" which will be cured after {healTime} moves.";
+            var cureTime = (30 * (wounds - 1)) + healTime;
+            diagnosis += $" which will be cured after {cureTime} moves.";
         }
 
         Print(diagnosis);
@@ -56,6 +48,10 @@ public class Diagnose : Sub
         else if (remainingStrength == 1)
         {
             Print("You can be killed by one more light wound.");
+        }
+        else if (remainingStrength == 2)
+        {
+            Print("You can be killed by a serious wound.");
         }
         else if (remainingStrength == 3)
         {

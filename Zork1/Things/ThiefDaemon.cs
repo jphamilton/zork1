@@ -9,7 +9,7 @@ public partial class Thief : Villain
 {
     private bool ThiefDaemon()
     {
-        var treasure_room = Get<TreasureRoom>();
+        var treasureRoom = Get<TreasureRoom>();
         var room = (Room)Parent;
         bool here;
         bool once = false;
@@ -23,54 +23,50 @@ public partial class Thief : Villain
                 room = (Room)Parent;
             }
 
-            if (room != treasure_room || room == Location)
-            {
-                if (room != Location || !room.Light || Location.Has<Troll>())
-                {
-                    if (room.Has(this) && !Concealed)
-                    {
-                        Concealed = true;
-                        here = false;
-                    }
-
-                    // In original game, the thief will never rob a maze room,
-                    // because maze rooms are continually set to Visited = false (to confuse the player)
-                    // https://github.com/the-infocom-files/zork1/issues/61
-
-                    if (room.Visited)
-                    {
-                        Rob.Run(room, this, 75);
-                        StealJunk(room);
-                    }
-
-                    if (room.MazeRoom && Location.MazeRoom)
-                    {
-                        RobMaze(room);
-                    }
-                }
-                else
-                {
-                    if (ThiefVsAdventurer(here))
-                    {
-                        return true;
-                    }
-
-                    if (Concealed)
-                    {
-                        here = false;
-                    }
-                }
-            }
-            else
+            if (room == treasureRoom && room != Location)
             {
                 if (here)
                 {
                     HackTreasures();
                     here = false;
                 }
-                else
+
+                ThiefDies(treasureRoom);
+            }
+            else if (room == Location && !room.Light && !Location.Has<Troll>())
+            {
+                if (ThiefVsAdventurer(here))
                 {
-                    ThiefDies(treasure_room);
+                    return true;
+                }
+
+                if (Concealed)
+                {
+                    here = false;
+                }
+            }
+            else
+            {
+                if (room.Has(this) && !Concealed)
+                {
+                    Concealed = true;
+                    here = false;
+                }
+
+                // Maze rooms are kept unvisited, so the thief does not rob them on a normal pass.
+                // https://github.com/the-infocom-files/zork1/issues/61
+                if (room.Visited)
+                {
+                    Rob.Run(room, this, 75);
+
+                    if (room.MazeRoom && Location.MazeRoom)
+                    {
+                        RobMaze(room);
+                    }
+                    else
+                    {
+                        StealJunk(room);
+                    }
                 }
             }
 
@@ -81,24 +77,22 @@ public partial class Thief : Villain
 
             once = true;
 
-            RetreiveStiletto();
-
-            if (Location == treasure_room)
+            // He only steps along the patrol while he is still hidden.
+            if (!here)
             {
+                RetreiveStiletto();
+                room = NextRoom(room);
+                Move(room);
+                Fight = false;
+                Concealed = true;
+                Flags.ThiefHere = false;
                 continue;
             }
 
-            room = NextRoom(room);
-
-            Debug($"Thief moves to '{room.Name}'");
-
-            Move(room);
-            Fight = false;
-            Concealed = true;
-            Flags.ThiefHere = false;
+            break;
         }
 
-        if (room != treasure_room)
+        if (room != treasureRoom)
         {
             DropJunk(room);
         }
@@ -110,7 +104,7 @@ public partial class Thief : Villain
     {
         bool dropflag = false;
 
-        var junk = Children.Where(x => x.TrophyValue == 0).ToList();
+        var junk = Children.Where(x => x is not Stiletto && x is not LargeBag && x.TrophyValue == 0).ToList();
 
         foreach (var obj in junk)
         {
@@ -179,14 +173,28 @@ public partial class Thief : Villain
         }
     }
 
+    public static List<Room> PatrolRoute()
+    {
+        return Objects.All
+            .OfType<Room>()
+            .Where(x => x is not Library.Door && !x.Sacred && x.DryLand)
+            .OrderBy(x => x.GetType().FullName, StringComparer.Ordinal)
+            .ToList();
+    }
+
     private static Room NextRoom(Room room)
     {
-        var rooms = Objects.All.Where(x => x is Room && x is not Library.Door && !x.Sacred && x.DryLand).Cast<Room>().ToList();
-        var index = Random.Number(0, rooms.Count);
+        var route = PatrolRoute();
 
-        index = (index == rooms.Count - 1) ? 0 : index + 1;
+        if (route.Count == 0)
+        {
+            return room;
+        }
 
-        return rooms[index];
+        var index = route.FindIndex(x => x == room);
+        var next = index < 0 ? 0 : (index + 1) % route.Count;
+
+        return route[next];
     }
 
     private void RobYouBlind()

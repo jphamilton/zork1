@@ -12,17 +12,14 @@ public static class Rob
         {
             if (obj.TrophyValue > 0 && !obj.Sacred && (probability == 0 || probability > Random.Number(100)))
             {
-                if (probability == 0 || probability > Random.Number(100))
+                obj.Move(destination);
+
+                if (destination is Thief)
                 {
-                    obj.Move(destination);
-
-                    if (destination is Thief)
-                    {
-                        obj.Concealed = true;
-                    }
-
-                    robbed = true;
+                    obj.Concealed = true;
                 }
+
+                robbed = true;
             }
         }
 
