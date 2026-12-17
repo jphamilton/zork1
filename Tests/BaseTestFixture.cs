@@ -30,6 +30,8 @@ public abstract class BaseTestFixture : IDisposable
         Context.Story = new Zork1GUE();
         Output.Initialize(new StringWriter(_fakeConsole), new TestFormatter());
         Prompt.Initialize(new StringReader(""));
+        KeyInput.UseQueue();
+        Zork1.Handlers.GameFile.SaveDirectory = "";
         Context.Story.Initialize();
 
         Flags.Reset();
@@ -56,11 +58,13 @@ public abstract class BaseTestFixture : IDisposable
         }
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         _fakeConsole.Clear();
         _output = null;
         Zork1.Library.Utilities.Random.ClearScript();
+        KeyInput.UseQueue();
+        Zork1.Handlers.GameFile.SaveDirectory = "";
     }
 
     protected void ClearOutput()

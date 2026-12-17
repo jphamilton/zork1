@@ -17,7 +17,7 @@ public class JigsUp : Dead
         {
             Print("^It takes a talented person to be killed while already dead. YOU are such a talent. " +
                 "Unfortunately, it takes a talented person to deal with it. I am not such a talent. Sorry.");
-            LeaveGame();
+            return LeaveGame();
         }
 
         Print(DeathMessage);
@@ -36,7 +36,7 @@ public class JigsUp : Dead
             player.Move(Location);
         }
 
-        if (State.Deaths > 2)
+        if (State.Deaths >= 2)
         {
             Print("You clearly are a suicidal maniac. We don't allow psychotics in the cave, since they may " +
                 "harm other adventurers. Your remains will be installed in the Land of the Living Dead, where " +

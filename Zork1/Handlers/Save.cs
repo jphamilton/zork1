@@ -5,6 +5,8 @@ namespace Zork1.Handlers;
 
 public abstract class GameFile : Sub
 {
+    public static string SaveDirectory { get; set; }
+
     protected string Encode(string data)
     {
         var raw = System.Text.Encoding.UTF8.GetBytes(data);
@@ -16,17 +18,23 @@ public abstract class GameFile : Sub
         var bytes = Convert.FromBase64String(data);
         return System.Text.Encoding.UTF8.GetString(bytes);
     }
-    protected string GetFile(bool save)
+
+    protected string GetFile(bool save, out bool aborted)
     {
+        aborted = false;
+
         var slot = GetSlot();
 
         if (slot == null)
         {
+            aborted = true;
             return null;
         }
 
         var file = $"SLOT{slot}";
-        var dir = Path.GetDirectoryName(Context.Story.GetType().Assembly.Location);
+        var dir = string.IsNullOrEmpty(SaveDirectory)
+            ? Path.GetDirectoryName(Context.Story.GetType().Assembly.Location)
+            : SaveDirectory;
         var path = Path.Combine(dir, file);
 
         if (!save && !File.Exists(path))
@@ -39,34 +47,32 @@ public abstract class GameFile : Sub
 
     protected int? GetSlot()
     {
-        Console.WriteLine("Type backspace to abort");
-        Console.Write("Position (0-9) (default = 0): ");
-
-        ConsoleKeyInfo key;
+        Output.Print("Type backspace to abort");
+        Output.Write("Position (0-9) (default = 0): ");
 
         while (true)
         {
-            key = Console.ReadKey(intercept: true);
+            var key = KeyInput.Read();
 
             if (key.Key == ConsoleKey.Backspace)
             {
-                break;
+                Output.NewLine();
+                return null;
             }
 
             if (key.Key == ConsoleKey.Enter)
             {
-                Console.WriteLine();
-                break;
+                Output.NewLine();
+                return 0;
             }
 
             if (key.Key >= ConsoleKey.D0 && key.Key <= ConsoleKey.D9)
             {
-                Console.WriteLine(key.KeyChar);
+                Output.Write(key.KeyChar.ToString());
+                Output.NewLine();
                 return int.Parse(key.KeyChar.ToString());
             }
         }
-
-        return null;
     }
 }
 
@@ -81,9 +87,15 @@ public class Save : GameFile
 
     public override bool Handler(Object noun, Object second)
     {
+        var path = GetFile(true, out var aborted);
+
+        if (aborted)
+        {
+            return Print("Aborted.");
+        }
+
         try
         {
-            var path = GetFile(true);
             var objects = Objects.All.Where(x => x.Id != 0).Select(x => new SaveObject(x)).ToList();
 
             var saveGame = new SaveGame
@@ -97,7 +109,6 @@ public class Save : GameFile
             File.WriteAllText(path, encoded);
 
             Print("Ok.");
-            //Console.WriteLine();
         }
         catch
         {

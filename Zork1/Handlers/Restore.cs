@@ -7,10 +7,20 @@ public class Restore : GameFile
 {
     public override bool Handler(Object noun, Object second)
     {
+        var path = GetFile(false, out var aborted);
+
+        if (aborted)
+        {
+            return Print("Aborted.");
+        }
+
+        if (path == null)
+        {
+            return Print("Unable to restore game.");
+        }
+
         try
         {
-            var path = GetFile(false);
-
             var encoded = File.ReadAllText(path);
             var json = Decode(encoded);
 
