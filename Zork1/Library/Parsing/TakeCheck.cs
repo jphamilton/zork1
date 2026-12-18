@@ -76,6 +76,12 @@ public static class TakeCheck
 
         if (taken && locByte.Has(LocBit.HAVE))
         {
+            // A routine such as raise on the rug has to run; HAVE would stop first.
+            if (obj.HasBefore(frame.Sub?.GetType()))
+            {
+                return true;
+            }
+
             if (obj is NotHere)
             {
                 Output.Print(Messages.DontHaveThat);

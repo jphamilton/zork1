@@ -62,7 +62,7 @@ public abstract class Sub
 
     public bool GoTo(Room room, bool showRoomDesc = true)
     {
-        return MovePlayer.To(room, showRoomDesc);
+        return player.GoTo(room, showRoomDesc);
     }
 
     public static bool Lit

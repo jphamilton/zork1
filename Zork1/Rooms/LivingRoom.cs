@@ -68,22 +68,22 @@ public class LivingRoom : AboveGround
 
         EastTo<Kitchen>();
 
-        Before<Down>(() =>
+        DownTo(() =>
         {
-            if (Flags.RugMoved)
+            if (!Flags.RugMoved)
             {
-                var trapdoor = Get<TrapDoor>();
-
-                if (trapdoor.Open)
-                {
-                    return false;
-                }
-
-                SetLast.Object(trapdoor);
-                return Print("The trap door is closed.");
+                return NoGo("You can't go that way.");
             }
 
-            return Print("You can't go that way.");
+            var trapdoor = Get<TrapDoor>();
+
+            if (!trapdoor.Open)
+            {
+                SetLast.Object(trapdoor);
+                return NoGo("The trap door is closed.");
+            }
+
+            return Get<Cellar>();
         });
 
         Before<West>(() =>

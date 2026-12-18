@@ -1,5 +1,5 @@
 ﻿using System.Text;
-using Zork1.Handlers;
+using Zork1.Library;
 using Zork1.Scenic;
 using Zork1.Things;
 
@@ -28,16 +28,10 @@ public class AragainFalls : AboveGround
         };
 
         NorthTo<Shore>();
+        DownTo(() => NoGo("It's a long way..."));
 
-        Before<Down>(() => Print("It's a long way..."));
-        Before<Up, West>(() =>
-        {
-            if (Flags.Rainbow)
-            {
-                return GoTo<OnTheRainbow>();
-            }
-
-            return false;
-        });
+        Room OntoTheRainbow() => Flags.Rainbow ? Get<OnTheRainbow>() : NoGo(Messages.CantGoThatWay);
+        WestTo(OntoTheRainbow);
+        UpTo(OntoTheRainbow);
     }
 }

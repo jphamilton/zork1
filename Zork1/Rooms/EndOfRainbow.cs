@@ -1,4 +1,4 @@
-﻿using Zork1.Handlers;
+﻿using Zork1.Library;
 using Zork1.Scenic;
 using Zork1.Things;
 
@@ -6,6 +6,11 @@ namespace Zork1.Rooms;
 
 public class EndOfRainbow : AboveGround
 {
+    public EndOfRainbow()
+    {
+        Sacred = false;
+    }
+
     public override void Initialize()
     {
         Name = "End of Rainbow";
@@ -13,6 +18,10 @@ public class EndOfRainbow : AboveGround
         IsHere<PotOfGold>();
         WithScenery<Water, Rainbow, River>();
         SouthWestTo<CanyonBottom>();
-        Before<Up, Northeast, East>(() => Flags.Rainbow ? GoTo<OnTheRainbow>() : false);
+
+        Room OntoTheRainbow() => Flags.Rainbow ? Get<OnTheRainbow>() : NoGo(Messages.CantGoThatWay);
+        UpTo(OntoTheRainbow);
+        NorthEastTo(OntoTheRainbow);
+        EastTo(OntoTheRainbow);
     }
 }

@@ -21,6 +21,19 @@ public class Cellar : Room
 
         NorthTo<TrollRoom>();
 
+        UpTo(() =>
+        {
+            var trapDoor = Get<TrapDoor>();
+
+            if (trapDoor.Open)
+            {
+                return Get<LivingRoom>();
+            }
+
+            SetLast.Object(trapDoor);
+            return NoGo("The trap door is closed.");
+        });
+
         WestTo(() =>
         {
             Print("You try to ascend the ramp, but it is impossible, and you slide back down.");

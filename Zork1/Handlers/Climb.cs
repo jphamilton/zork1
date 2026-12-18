@@ -40,6 +40,11 @@ public class Climb : Sub
 
         var room = Location.RoomTo<T>();
 
+        if (room == Location)
+        {
+            return true;
+        }
+
         if (room != null)
         {
             return GoTo(room);

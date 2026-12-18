@@ -119,6 +119,11 @@ public abstract partial class Object
         }
     }
 
+    public bool HasBefore(Type verbType)
+    {
+        return verbType != null && _beforeRoutines.ContainsKey(verbType);
+    }
+
     public Func<bool> GetBeforeRoutine(Type verbType)
     {
         if (_beforeRoutines.TryGetValue(verbType, out var value))

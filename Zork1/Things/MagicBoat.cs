@@ -150,15 +150,17 @@ public class MagicBoat : Room
 
     private bool PunctureBoat(Object obj)
     {
+        var room = Location;
+
+        player.Move(room);
         Remove();
-        MoveHere<PileOfPlastic>();
-        Rob.Run(this, Location);
-        player.Move(Location);
+        Get<PileOfPlastic>().Move(room);
+        Rob.Run(this, room);
 
         Print($"It seems that the {obj} didn't agree with the boat, as evidenced by the loud hissing " +
             "noise issuing therefrom. With a pathetic sputter, the boat finishes deflating, leaving you without.");
 
-        if (Location.WaterRoom)
+        if (room.WaterRoom)
         {
             return JigsUp("In other words, fighting the fierce currents of the Frigid River. You manage to hold your " +
                 "own for a bit, but then you are carried over a large waterfall and into some nasty rocks. Ouch!");

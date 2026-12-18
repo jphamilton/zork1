@@ -20,13 +20,10 @@ public class TrapDoor : Door
         DoorTo(() => Location.Is<LivingRoom>() ? Get<Cellar>() : Get<LivingRoom>());
         DoorDirection(() => Location.Is<LivingRoom>() ? Direction<Down>() : Direction<Up>());
 
+        Before<Raise>(() => Redirect.To<Open>(this));
+
         Before(() =>
         {
-            if (Verb is Raise)
-            {
-                return Redirect.To<Open>(this);
-            }
-
             if (Location is LivingRoom)
             {
                 if (Verb is Open || Verb is Close)
@@ -53,26 +50,42 @@ public class TrapDoor : Door
                 return false;
             }
 
-            if (Verb is Unlock || Verb is Open && !Open)
+            if ((Verb is Unlock || Verb is Open) && !Open)
             {
                 return Print("The door is locked from above.");
             }
 
-            if (Verb is Close && !Open)
+            if (Verb is Close && Open)
             {
-                //https://github.com/the-infocom-files/zork1/issues/60
-                //Visited = false;
-                //Open = false;
-                //return Print("The door closes and locks.");
+                // https://github.com/the-infocom-files/zork1/issues/60
+                Open = false;
+                Visited = false;
+                return Print("The door closes and locks.");
+            }
+
+            if (Verb is Close)
+            {
                 return Print("The door is already closed.");
             }
 
-            if (Verb is not Handlers.Open && Verb is not Close)
+            if (Verb is not Handlers.Open)
             {
                 return false;
             }
 
             return Print(Tables.Dummy.Pick());
         });
+    }
+
+    public override Room GetOtherSide()
+    {
+        if (Open)
+        {
+            return base.GetOtherSide();
+        }
+
+        SetLast.Object(this);
+        Print("The trap door is closed.");
+        return null;
     }
 }

@@ -34,7 +34,7 @@ public class Carpet : Object
                 return Print("Having moved the carpet previously, you find it impossible to move it again.");
             }
 
-            Print("With a great effort, the rug is moved to one side of the room. With the rug moved, the dusty cover of a closed trap door appears.");
+            Print("With a great effort, the rug is moved to one side of the room, revealing the dusty cover of a closed trap door.");
             var trapdoor = Get<TrapDoor>();
             trapdoor.Concealed = false;
             SetLast.Object(trapdoor);
@@ -61,7 +61,7 @@ public class Carpet : Object
 
             if (!Flags.RugMoved && !trapdoor.Open)
             {
-                return Print("You sit down. The rug seems to have an irregularity underneath it.");
+                return Print("As you sit, you notice an irregularity underneath it. Rather than be uncomfortable, you stand up again.");
             }
 
             return Print("I suppose you think it's a magic carpet?");

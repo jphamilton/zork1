@@ -14,8 +14,36 @@ public class Rainbow : Object
 
     public override void Initialize()
     {
-        Name = "rainbox";
+        Name = "rainbow";
         Adjectives = ["rainbow"];
+
+        Before<Climb>(() =>
+        {
+            // Before<Climb> also covers ClimbUp and ClimbDown.
+            if (Verb is ClimbDown)
+            {
+                return false;
+            }
+
+            if (Flags.Rainbow && (Location.Is<AragainFalls>() || Location.Is<EndOfRainbow>()))
+            {
+                return GoTo<OnTheRainbow>();
+            }
+
+            if (!Location.CanGo<Up>())
+            {
+                return Print($"The {Name} doesn't lead upward.");
+            }
+
+            var next = Location.RoomTo<Up>();
+
+            if (next == null || next == Location)
+            {
+                return true;
+            }
+
+            return GoTo(next);
+        });
 
         Before<Enter, Cross>(() =>
         {
@@ -39,7 +67,7 @@ public class Rainbow : Object
                 return Print("You'll have to say which way...");
             }
 
-            return Print("I didn't know you could walk on water vapor.");
+            return Print("Can you walk on water vapor?");
         });
 
         Before<LookUnder>(() => Print("The Frigid River flows under the rainbow."));

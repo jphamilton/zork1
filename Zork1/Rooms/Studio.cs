@@ -21,26 +21,24 @@ public class Studio : Room
 
         UpTo(() =>
         {
-            if (Inventory.Count == 0)
+            if (player.Children.Count == 0)
             {
                 Print("Going up empty-handed is a bad idea.");
                 return this;
             }
 
-            if (Inventory.Count <= 2 && player.Has<BrassLantern>())
+            if (player.Children.Count <= 2 && player.Has<BrassLantern>())
             {
                 var trapdoor = Get<TrapDoor>();
                 if (!trapdoor.Open)
                 {
                     trapdoor.Visited = false;
-                    return Get<Kitchen>();
                 }
 
                 return Get<Kitchen>();
             }
 
             Print("You can't get up there with what you're carrying.");
-
             return this;
         });
 

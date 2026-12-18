@@ -39,6 +39,11 @@ public class Kitchen : AboveGround
                 return Print("There are no stairs leading down.");
             }
 
+            if (Noun is Chimney)
+            {
+                return Print("Only Santa Claus climbs down chimneys.");
+            }
+
             return false;
         });
     }

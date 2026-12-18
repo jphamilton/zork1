@@ -27,14 +27,15 @@ public class Sceptre : Object
 
             if (Location is AragainFalls || Location is EndOfRainbow)
             {
-                // adding concealed check
-                // https://github.com/the-infocom-files/zork1/issues/32
-                if (!Flags.Rainbow && pot_of_gold.Concealed)
+                if (!Flags.Rainbow)
                 {
+                    // Announce the pot only on the first reveal.
+                    // https://github.com/the-infocom-files/zork1/issues/32
+                    var hidden = pot_of_gold.Concealed && pot_of_gold.Parent is EndOfRainbow;
                     pot_of_gold.Concealed = false;
                     Print("Suddenly, the rainbow appears to become solid and, I venture, walkable (I think the giveaway was the stairs and bannister).");
 
-                    if (Location is EndOfRainbow)
+                    if (hidden && Location is EndOfRainbow)
                     {
                         Print("^A shimmering pot of gold appears at the end of the rainbow.");
                     }
@@ -44,8 +45,10 @@ public class Sceptre : Object
                     return true;
                 }
 
-                // if we have stuff sitting on the rainbow...it's gone now
-                on_the_rainbow.Items.ForEach(obj => obj.Remove());
+                on_the_rainbow.Children
+                    .Where(obj => obj.Parent == on_the_rainbow)
+                    .ToList()
+                    .ForEach(obj => obj.Remove());
 
                 Flags.Rainbow = false;
 

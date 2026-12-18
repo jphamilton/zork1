@@ -38,6 +38,11 @@ public class River1 : RiverRoom
 
 public class FrigidRiver : RiverRoom
 {
+    public FrigidRiver()
+    {
+        Light = true;
+    }
+
     public override void Initialize()
     {
         Name = "Frigid River";
@@ -53,6 +58,11 @@ public class FrigidRiver : RiverRoom
 
 public class River2 : RiverRoom
 {
+    public River2()
+    {
+        Light = true;
+    }
+
     public override void Initialize()
     {
         Name = "Frigid River";
@@ -65,6 +75,11 @@ public class River2 : RiverRoom
 
 public class River3 : RiverRoom
 {
+    public River3()
+    {
+        Light = true;
+    }
+
     public override void Initialize()
     {
         Name = "Frigid River";

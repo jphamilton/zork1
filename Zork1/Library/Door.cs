@@ -74,7 +74,7 @@ public abstract class Door : Room
         return Routines.Get<T>();
     }
 
-    public Room GetOtherSide()
+    public virtual Room GetOtherSide()
     {
         if (!Locked && Open)
         {
