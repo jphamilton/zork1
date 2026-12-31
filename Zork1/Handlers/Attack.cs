@@ -95,13 +95,13 @@ public abstract class Combat : Sub
 
         // Weapon penalty is already folded into this. Wounds apply to it, then it is stored.
         var defense = villain.FightStrength(playerWeapon);
-        var villainWeapon = villain.GetWeapon();
+        var villainWeapon = MeleeDefinitions.FindWeapon(villain);
 
         CombatOutcome result;
 
         if (villainWeapon == null || defense < 0)
         {
-            Print($"The {(villainWeapon == null ? "unarmed " : "")}{(defense < 0 ? "unconscious " : "")}{villain.Name} cannot defend himself: He dies.");
+            Print($"The {(villainWeapon == null ? "unarmed" : "unconscious")} {villain.Name} cannot defend himself: He dies.");
             result = CombatOutcome.Killed;
         }
         else
@@ -144,7 +144,7 @@ public abstract class Combat : Sub
         villain.Strength = currentStrength;
 
         // Inform: if (~~def) { ... remove villain; villain.fight(2); return res; }
-        if (currentStrength <= 0) // If villain is dead
+        if (currentStrength == 0) // dead: below zero is only unconscious
         {
             Print($"^Almost as soon as the {villain.Name} breathes his last breath, a cloud of sinister black fog envelops him, and when the fog lifts, the carcass has disappeared.");
             villain.Fight = false;

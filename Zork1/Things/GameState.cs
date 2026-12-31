@@ -86,6 +86,7 @@ public class GameState : Object
     public int Moves { get; set; }
     public int PossibleScore { get; set; } = 350;
     public int Score { get; set; }
+    public int TrophyScore { get; set; }
     public new bool Lit { get; set; }
     public override void Initialize() { }
 }

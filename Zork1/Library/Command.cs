@@ -1,6 +1,7 @@
 ﻿using Zork1.Handlers;
 using Zork1.Library.Parsing;
 using Zork1.Library.Things;
+using Zork1.Things;
 using Handler = System.Func<Zork1.Library.Object, Zork1.Library.Object, bool>;
 
 namespace Zork1.Library;
@@ -93,12 +94,20 @@ public class Command
         catch (DeathException dx)
         {
             // player died somehow :(
-            var dead = Routines.GetJigsUp();
-            dead.DeathMessage = dx.Message;
-            result.Success = dead.Handler(null, null);
+            result.Died = true;
+            result.Success = Die(dx);
         }
 
         return result;
+    }
+
+    public static bool Die(DeathException dx)
+    {
+        Output.SetObject(null);
+
+        var dead = Routines.GetJigsUp();
+        dead.DeathMessage = dx.Message;
+        return dead.Handler(null, null);
     }
 
     private bool HandleEmpty()
@@ -130,6 +139,10 @@ public class Command
         bool handled = false;
 
         Context.Second = _indirect;
+        Context.Interrupted = false;
+
+        var actor = Player.Instance;
+        var location = Player.Location;
 
         foreach (var obj in _objects)
         {
@@ -140,49 +153,12 @@ public class Command
                 Output.SetObject(obj);
             }
 
-            handled = HandlePreAction(obj, _indirect);
+            handled |= HandleObject(obj);
 
-            if (handled)
+            // the rest makes no sense if this one changed where or who the player is
+            if (Flags.Done || Context.Interrupted || Player.Instance != actor || Player.Location != location)
             {
                 break;
-            }
-
-            handled = HandleWinner();
-
-            if (handled)
-            {
-                break;
-            }
-
-            handled = HandleBeforeRoom();
-
-            if (handled)
-            {
-                break;
-            }
-
-            handled = HandleBeforeIndirect();
-
-            if (handled)
-            {
-                break;
-            }
-
-            handled = HandleBeforeObject(obj);
-
-            if (!handled)
-            {
-                handled = HandleDefault(obj);
-
-                if (handled)
-                {
-                    HandleAfterIndirect();
-                    HandleAfterObject(obj);
-                }
-                else
-                {
-                    break;
-                }
             }
         }
 
@@ -191,6 +167,28 @@ public class Command
         HandleAfterRoom();
 
         return handled;
+    }
+
+    private bool HandleObject(Object obj)
+    {
+        if (HandlePreAction(obj, _indirect) ||
+            HandleWinner() ||
+            HandleVehicle(obj) ||
+            HandleBeforeRoom() ||
+            HandleBeforeIndirect() ||
+            HandleBeforeObject(obj))
+        {
+            return true;
+        }
+
+        if (!HandleDefault(obj))
+        {
+            return false;
+        }
+
+        HandleAfterObject(obj);
+
+        return true;
     }
 
     private bool HandlePreAction(Object obj, Object second)
@@ -269,6 +267,18 @@ public class Command
         }
     }
 
+    // a vehicle can react to what is done aboard, even to other objects
+    private bool HandleVehicle(Object obj)
+    {
+        if (!Player.InVehicle || Player.Parent == obj || Player.Parent == _indirect)
+        {
+            // handled later as one of the objects of the command
+            return false;
+        }
+
+        return Player.Parent.GetBeforeRoutine(_type)?.Invoke() ?? false;
+    }
+
     private bool HandleBeforeRoom(Room location = null)
     {
         location ??= Player.Location;
@@ -285,9 +295,15 @@ public class Command
 
     private void HandleAfterRoom(Room location = null)
     {
+        // MovePlayer runs these when a room is really entered or left
+        if (_type == typeof(Enter) || _type == typeof(Exit))
+        {
+            return;
+        }
+
         location ??= Player.Location;
 
-        var after = Player.Location.GetAfterRoutine(_type);
+        var after = location.GetAfterRoutine(_type);
 
         if (after != null)
         {
@@ -363,16 +379,7 @@ public class Command
             return true;
         }
 
-        var handled = MovePlayer.To(next);
-
-        if (handled)
-        {
-            // check previous room for Exit routine, we dont do things like After<North>
-            var after = current.GetAfterRoutine(typeof(Exit));
-            after?.Invoke();
-        }
-
-        return true;
+        return MovePlayer.To(next);
     }
 
     private bool IsEnter()

@@ -47,9 +47,15 @@ public class MagicBoat : Room
             { stream_view, in_stream }
         };
 
-        Before<Fill, Inflate>(() => Print("Inflating it further would probably burst it."));
+        // these also run for other objects while the player is aboard
+        Before<Fill, Inflate>(() => Noun == this && Print("Inflating it further would probably burst it."));
         Before<Deflate>(() =>
         {
+            if (Noun != this)
+            {
+                return false;
+            }
+
             if (Player.Parent == this)
             {
                 return Print("You can't deflate the boat while you're in it.");
@@ -123,7 +129,7 @@ public class MagicBoat : Room
 
         Before<Poke, Attack>(() =>
         {
-            if (Second.Weapon)
+            if (Second?.Weapon == true)
             {
                 return PunctureBoat(Second);
             }
@@ -133,6 +139,11 @@ public class MagicBoat : Room
 
         Before<Board>(() =>
         {
+            if (Noun != this)
+            {
+                return false;
+            }
+
             var weapons = Player.Children.Any(x => x.Weapon);
 
             if (weapons)
@@ -154,7 +165,7 @@ public class MagicBoat : Room
 
         player.Move(room);
         Remove();
-        Get<PileOfPlastic>().Move(room);
+        Get<PuncturedBoat>().Move(room);
         Rob.Run(this, room);
 
         Print($"It seems that the {obj} didn't agree with the boat, as evidenced by the loud hissing " +

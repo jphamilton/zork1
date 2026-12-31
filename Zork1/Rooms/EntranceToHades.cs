@@ -8,7 +8,7 @@ namespace Zork1.Rooms;
 public class EntranceToHades : Room
 {
     private const string InvisibleForces = "Some invisible force prevents you from passing through the gate.";
-    private int TimeLeft { get; set; }
+    public int TimeLeft { get; set; }
 
     public EntranceToHades()
     {
@@ -26,7 +26,7 @@ public class EntranceToHades : Room
             "Abandon every hope all ye who enter here!^^The gate is open; through it you can see a desolation, " +
             "with a pile of mangled bodies in one corner. Thousands of voices, lamenting some hideous fate, can be heard.";
 
-            if (Flags.LLD || Flags.Dead)
+            if (!Flags.LLD && !Flags.Dead)
             {
                 desc += "^^The way through the gate is barred by evil spirits, who jeer at your attempts to pass.";
             }
@@ -59,7 +59,7 @@ public class EntranceToHades : Room
 
         Before<Ring>(() =>
         {
-            if (Flags.LLD)
+            if (Flags.LLD || Noun != brass_bell)
             {
                 return false;
             }
@@ -77,7 +77,7 @@ public class EntranceToHades : Room
                 Print("^In your confusion, the candles drop to the ground (and they are out).");
 
                 pair_of_candles.MoveHere();
-                pair_of_candles.Light = false;
+                pair_of_candles.Flame = false;
                 pair_of_candles.StopDaemon();
             }
 
@@ -123,9 +123,11 @@ public class EntranceToHades : Room
                     return Print("The tension of this ceremony is broken, and the wraiths, amused but shaken at your clumsy attempt, " +
                         "resume their hideous jeering.");
                 }
+
+                return true;
             }
 
-            if (!Flags.ExorcismCandle && player.Has(pair_of_candles) && pair_of_candles.Light)
+            if (Location == this && !Flags.ExorcismCandle && player.Has(pair_of_candles) && pair_of_candles.Light)
             {
                 Flags.ExorcismCandle = true;
                 TimeLeft = 3;

@@ -420,10 +420,7 @@ public class BoatTests : BaseTestFixture
     [Fact]
     public void the_downstream_reaches_keep_you_in_the_boat()
     {
-        Assert.True(Get<River2>().Light);
-        Assert.True(Get<River3>().Light);
-        Assert.True(Get<FrigidRiver>().Light);
-
+        LightTheLamp();
         Flags.AlwaysLit = false;
         LaunchFrom<DamBase>();
         ClearOutput();
@@ -550,7 +547,7 @@ public class BoatTests : BaseTestFixture
 
         Execute("up");
 
-        Assert.Contains("You can't go that way.", ConsoleOut);
+        Assert.Contains("You cannot go upstream due to strong currents.", ConsoleOut);
         Assert.Same(Get<River2>(), Location);
         Assert.Same(Get<MagicBoat>(), player.Parent);
     }
@@ -646,7 +643,7 @@ public class BoatTests : BaseTestFixture
     }
 
     [Fact]
-    public void breaking_the_boat_with_a_weapon_leaves_a_pile()
+    public void breaking_the_boat_with_a_weapon_leaves_it_punctured()
     {
         Location = Get<DamBase>();
         var boat = InflateHere();
@@ -656,31 +653,53 @@ public class BoatTests : BaseTestFixture
 
         Assert.Contains("didn't agree with the boat", ConsoleOut);
         Assert.DoesNotContain("You have died", ConsoleOut);
-        Assert.Same(Get<DamBase>(), Get<PileOfPlastic>().Parent);
+        Assert.Same(Get<DamBase>(), Get<PuncturedBoat>().Parent);
         Assert.Null(boat.Parent);
-        Assert.Null(Get<PuncturedBoat>().Parent);
+        Assert.Null(Get<PileOfPlastic>().Parent);
         Assert.Same(player, Get<Sword>().Parent);
         Assert.Same(Get<DamBase>(), player.Parent);
     }
 
     [Fact]
-    public void dropping_a_weapon_while_aboard_does_not_puncture_it()
+    public void dropping_a_weapon_while_aboard_punctures_it()
     {
         var boat = BoardedAt<DamBase>();
         Inv<Sword>();
 
         Execute("drop sword");
 
-        Assert.Contains("Dropped.", ConsoleOut);
-        Assert.DoesNotContain("hissing", ConsoleOut);
-        Assert.Same(boat, Get<Sword>().Parent);
-        Assert.Same(boat, player.Parent);
-        Assert.Null(Get<PileOfPlastic>().Parent);
-        Assert.False(boat.Deflated);
+        Assert.Contains("the sword didn't agree with the boat", ConsoleOut);
+        Assert.Null(boat.Parent);
+        Assert.Same(Get<DamBase>(), Get<PuncturedBoat>().Parent);
+        Assert.Same(Get<DamBase>(), player.Parent);
     }
 
     [Fact]
-    public void puncturing_the_boat_while_aboard_on_shore_leaves_the_pile()
+    public void other_things_can_be_dropped_aboard()
+    {
+        var boat = BoardedAt<DamBase>();
+        Inv<Lunch>();
+
+        Execute("drop lunch");
+
+        Assert.Contains("Dropped.", ConsoleOut);
+        Assert.Same(boat, Get<Lunch>().Parent);
+        Assert.Same(boat, player.Parent);
+    }
+
+    [Fact]
+    public void you_can_still_fill_a_bottle_from_the_boat()
+    {
+        BoardedAt<DamBase>();
+        Inv<GlassBottle>().Open = true;
+
+        Execute("fill bottle");
+
+        Assert.DoesNotContain("burst", ConsoleOut);
+    }
+
+    [Fact]
+    public void puncturing_the_boat_while_aboard_on_shore_leaves_you_on_foot()
     {
         var boat = BoardedAt<DamBase>();
         Inv<Sword>();
@@ -689,7 +708,7 @@ public class BoatTests : BaseTestFixture
 
         Assert.Contains("didn't agree with the boat", ConsoleOut);
         Assert.DoesNotContain("You have died", ConsoleOut);
-        Assert.Same(Get<DamBase>(), Get<PileOfPlastic>().Parent);
+        Assert.Same(Get<DamBase>(), Get<PuncturedBoat>().Parent);
         Assert.Null(boat.Parent);
         Assert.Same(Get<DamBase>(), player.Parent);
         Assert.Same(player, Get<Sword>().Parent);
@@ -707,7 +726,7 @@ public class BoatTests : BaseTestFixture
         Assert.Contains("fierce currents of the Frigid River", ConsoleOut);
         Assert.Contains("You have died", ConsoleOut);
         Assert.Same(Get<Forest1>(), Location);
-        Assert.Same(Get<River4>(), Get<PileOfPlastic>().Parent);
+        Assert.Same(Get<River4>(), Get<PuncturedBoat>().Parent);
         Assert.Equal(1, State.Deaths);
     }
 
@@ -725,7 +744,7 @@ public class BoatTests : BaseTestFixture
         Assert.Contains("fierce currents of the Frigid River", ConsoleOut);
         Assert.Contains("You have died", ConsoleOut);
         Assert.Same(Get<Forest1>(), Location);
-        Assert.Same(Get<River4>(), Get<PileOfPlastic>().Parent);
+        Assert.Same(Get<River4>(), Get<PuncturedBoat>().Parent);
         Assert.Equal(1, State.Deaths);
     }
 
@@ -839,16 +858,23 @@ public class BoatTests : BaseTestFixture
     }
 
     [Fact]
-    public void carrying_the_boat_onto_a_beach_command_still_marks_it_deflated()
+    public void the_inflated_boat_cannot_be_carried_along_the_cliffs()
     {
         Location = Get<Beach2>();
         var boat = InflateHere();
 
         Execute("take boat");
-
-        Assert.Contains("Taken.", ConsoleOut);
-        Assert.True(boat.Deflated);
         Assert.Same(player, boat.Parent);
+
+        Execute("south");
+        Assert.Contains("The path is too narrow.", ConsoleOut);
+        Assert.Same(Get<Beach2>(), Location);
+
+        Execute("look");
+        Assert.False(boat.Deflated);
+
+        Execute("west");
+        Assert.Same(Get<Beach2>(), Location);
     }
 
     [Fact]
@@ -936,7 +962,7 @@ public class BoatTests : BaseTestFixture
     }
 
     [Fact]
-    public void a_flammable_object_sinks_and_stays_in_your_hand()
+    public void a_flammable_object_floats_and_then_sinks()
     {
         Location = Get<DamBase>();
         InflateHere();
@@ -946,7 +972,7 @@ public class BoatTests : BaseTestFixture
         Execute("put label in river");
 
         Assert.Contains("floats for a moment, then sinks", ConsoleOut);
-        Assert.Same(player, Get<TanLabel>().Parent);
+        Assert.Null(Get<TanLabel>().Parent);
     }
 
     [Fact]
@@ -993,9 +1019,10 @@ public class BoatTests : BaseTestFixture
     [Fact]
     public void launching_from_the_reservoir_reaches_the_lake_without_a_current()
     {
+        LightTheLamp();
         BoardedAt<ReservoirSouth>();
 
-        Assert.Throws<KeyNotFoundException>(() => Execute("launch boat"));
+        Execute("launch boat");
 
         Assert.Contains("You are on the lake", ConsoleOut);
         Assert.Same(Get<Reservoir>(), Location);
@@ -1022,7 +1049,7 @@ public class BoatTests : BaseTestFixture
     {
         BoardedAt<StreamView>();
 
-        Assert.Throws<KeyNotFoundException>(() => Execute("launch boat"));
+        Execute("launch boat");
 
         Assert.Contains("gently flowing stream", ConsoleOut);
         Assert.Same(Get<InStream>(), Location);
@@ -1035,6 +1062,29 @@ public class BoatTests : BaseTestFixture
         Assert.Contains("comes to a rest on the shore", ConsoleOut);
         Assert.Same(Get<StreamView>(), Location);
         Assert.Same(Get<MagicBoat>(), player.Parent);
+    }
+
+    [Fact]
+    public void drifting_into_the_dark_keeps_you_in_the_boat()
+    {
+        LaunchFrom<DamBase>();
+        Flags.AlwaysLit = false;
+        State.Lit = true;
+        ClearOutput();
+
+        Tick(5);
+
+        Assert.Contains("dark place", ConsoleOut);
+        Assert.Contains("pitch black", ConsoleOut);
+        Assert.Same(Get<River3>(), Location);
+        Assert.Same(Get<MagicBoat>(), player.Parent);
+    }
+
+    private void LightTheLamp()
+    {
+        var lantern = Inv<BrassLantern>();
+        lantern.On = true;
+        lantern.Light = true;
     }
 
     private void AtThePile()

@@ -36,7 +36,7 @@ public abstract class Room : Object
     }
 
     [JsonIgnore]
-    // called the first time a player enters the room
+    // called every time the player enters the room, after it is described
     public new Func<bool> Initial { get; set; }
 
     [JsonIgnore]

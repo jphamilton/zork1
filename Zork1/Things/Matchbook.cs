@@ -58,7 +58,12 @@ public class Matchbook : Object
 
         Before<SwitchOff>(() =>
         {
-            Print("^The match is out");
+            if (!Flame)
+            {
+                return false;
+            }
+
+            Print("^The match is out.");
             Flame = false;
             Light = false;
             Lit = Query.Light(Location);
@@ -68,15 +73,17 @@ public class Matchbook : Object
                 Print("It's pitch black in here!");
             }
 
-            Clock.Queue(MatchDaemon, 0);
+            Clock.Interrupt(MatchDaemon);
 
             return true;
         });
 
         Before<Open, Count>(() =>
         {
-            var matches = Count > 1 ? "matches" : "match";
-            return Print($"You have {Count} {matches} left.");
+            // the last one is never struck, see above
+            var left = Math.Max(0, Count - 1);
+            var matches = left != 1 ? "matches" : "match";
+            return Print($"You have {left} {matches}.");
         });
 
         Before<Examine>(() =>
@@ -90,7 +97,7 @@ public class Matchbook : Object
         });
     }
 
-    private bool MatchDaemon()
+    public bool MatchDaemon()
     {
         Print("^The match has gone out.");
         Flame = false;

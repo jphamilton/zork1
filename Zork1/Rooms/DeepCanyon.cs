@@ -9,7 +9,6 @@ public class DeepCanyon : Room
     public DeepCanyon()
     {
         DryLand = true;
-        Light = true;
     }
 
     public override void Initialize()

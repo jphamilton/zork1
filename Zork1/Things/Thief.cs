@@ -60,14 +60,15 @@ public partial class Thief : Villain
                 {
                     var r = "You evidently frightened the robber, though you didn't hit him. He flees";
 
-                    if (Items.Count > 0)
+                    // what he stole is concealed. He keeps the bag itself and his stiletto.
+                    var loot = Children.Where(x => x is not Stiletto && x is not LargeBag).ToList();
+
+                    if (loot.Count > 0)
                     {
                         r += ", but the contents of his bag fall on the floor.";
 
-                        // I don't think the thief puts stolen things in his bag
-                        foreach (var obj in Items)
+                        foreach (var obj in loot)
                         {
-                            obj.Open = true;
                             obj.Concealed = false;
                             obj.MoveHere();
                         }
@@ -86,35 +87,37 @@ public partial class Thief : Villain
                 return Print("You missed. The thief makes no attempt to take the knife, though it would be a fine addition to the collection in his bag. He does seem angered by your attempt.");
             }
 
-            return false;
+            return Accept();
         });
 
-        Before<Give>(() =>
+        Before<Give>(Accept);
+    }
+
+    private bool Accept()
+    {
+        if (Noun == null || Noun == this || Second != this)
         {
-            if (Noun != null && Noun != this && Second == this)
-            {
-                if (Strength < 0)
-                {
-                    Strength = 0 - Strength;
-                    StopDaemon();
-                    RetreiveStiletto();
-                    Description = ThiefDesc;
-                    Print("Your proposed victim suddenly recovers consciousness.");
-                }
-
-                Noun.Move(this);
-
-                if (Noun.TrophyValue > 0)
-                {
-                    Engrossed = true;
-                    return Print($"The thief is taken aback by your unexpected generosity, but accepts the {Noun} and stops to admire its beauty.");
-                }
-
-                return Print($"The thief places the {Noun} in his bag and thanks you politely.");
-            }
-
             return false;
-        });
+        }
+
+        if (Strength < 0)
+        {
+            Strength = 0 - Strength;
+            StartDaemon();
+            RetreiveStiletto();
+            Description = ThiefDesc;
+            Print("Your proposed victim suddenly recovers consciousness.");
+        }
+
+        Noun.Move(this);
+
+        if (Noun.TrophyValue > 0)
+        {
+            Engrossed = true;
+            return Print($"The thief is taken aback by your unexpected generosity, but accepts the {Noun} and stops to admire its beauty.");
+        }
+
+        return Print($"The thief places the {Noun} in his bag and thanks you politely.");
     }
 
     public bool RetreiveStiletto()

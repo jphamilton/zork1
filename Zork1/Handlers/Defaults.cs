@@ -129,7 +129,10 @@ public class Touch() : ShortSub((_, __) => Print(Tables.HackHack("Fiddling with 
 public class Unlock() : DefaultSub("It doesn't seem to work.");
 public class Untie() : DefaultSub("This cannot be tied, so it cannot be untied!");
 public class Verify() : DefaultSub("Verifying disk...^The disk is correct.");
-public class Version() : ShortSub((_, __) => Print(Messages.Version));
+public class Version() : ShortSub((_, __) => Print(Messages.Version))
+{
+    public override bool NoTurn => true;
+}
 public class Vomit() : DefaultSub("Preposterous!");
 public class WalkAround() : DefaultSub("Use compass directions for movement.");
 public class Wield() : ShortSub((_, __) => Print(Tables.HackHack("Waving the")));

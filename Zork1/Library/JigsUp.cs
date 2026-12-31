@@ -49,6 +49,9 @@ public class JigsUp : Dead
 
         player.Move(Location);
 
+        // while the belongings are still held by the body that died
+        RandomizeObjects();
+
         var (altar, trap_door) = Get<Altar, TrapDoor>();
 
         if (altar.Visited)
@@ -71,8 +74,6 @@ public class JigsUp : Dead
         }
 
         trap_door.Visited = false;
-
-        RandomizeObjects();
 
         KillInterrupts();
 
@@ -126,7 +127,9 @@ public class JigsUp : Dead
         cyclops.StopDaemon();
         sword.StopDaemon();
         pair_of_candles.StopDaemon();
-        match_book.StopDaemon();
+        Clock.Interrupt(match_book.MatchDaemon);
+        Get<EntranceToHades>().StopDaemon();
+        Get<Songbird>().StopDaemon();
         brass_lantern.StopDaemon();
         match_book.Flame = false;
         pair_of_candles.Flame = false;

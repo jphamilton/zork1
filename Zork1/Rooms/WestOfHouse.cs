@@ -1,4 +1,5 @@
 ﻿using Zork1.Handlers;
+using Zork1.Library;
 using Zork1.Scenic;
 using Zork1.Things;
 
@@ -19,8 +20,8 @@ public class WestOfHouse : AboveGround
             return $"You are standing in an open field west of a white house, with a boarded front door.{path}";
         };
 
-        InTo(() => Flags.Won ? Get<StoneBarrow>() : null);
-        SouthWestTo(() => Flags.Won ? Get<StoneBarrow>() : null);
+        InTo(() => Flags.Won ? Get<StoneBarrow>() : NoGo(Messages.CantGoThatWay));
+        SouthWestTo(() => Flags.Won ? Get<StoneBarrow>() : NoGo(Messages.CantGoThatWay));
         NorthTo<NorthOfHouse>();
         NorthEastTo<NorthOfHouse>();
         SouthEastTo<SouthOfHouse>();

@@ -85,6 +85,33 @@ public class DeathTests : BaseTestFixture
     }
 
     [Fact]
+    public void dying_as_a_spirit_still_costs_you_your_belongings()
+    {
+        Get<Altar>().Visited = true;
+        Location = Get<Temple>();
+        var body = player;
+        var lantern = Inv<BrassLantern>();
+        var coffin = Inv<GoldCoffin>();
+        var lunch = Inv<Lunch>();
+        var skull = Inv<CrystalSkull>();
+
+        Die();
+
+        Assert.Same(Get<Spirit>(), player);
+        Assert.Same(Get<LivingRoom>(), lantern.Parent);
+        Assert.Same(Get<EgyptianRoom>(), coffin.Parent);
+        Assert.IsAssignableFrom<AboveGround>(lunch.Parent);
+        Assert.False(((Room)skull.Parent).Light);
+
+        Location = Get<Altar>();
+        Execute("pray");
+
+        Assert.Same(body, player);
+        Assert.Same(Get<Forest1>(), Location);
+        Assert.Empty(player.Children);
+    }
+
+    [Fact]
     public void third_death_ends_the_game()
     {
         State.Score = 40;

@@ -26,6 +26,7 @@ public static class State
     public static int MaximumHeld { get => _State.MaximumHeld; set => _State.MaximumHeld = value; }
     public static int Moves { get => _State.Moves; set => _State.Moves = value; }
     public static int PossibleScore { get => _State.PossibleScore; set => _State.PossibleScore = value; }
+    public static int TrophyScore { get => _State.TrophyScore; set => _State.TrophyScore = value; }
     public static int Score { get => _State.Score; set => _State.Score = value; }
 }
 

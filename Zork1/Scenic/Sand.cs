@@ -6,7 +6,7 @@ namespace Zork1.Scenic;
 
 public class Sand : Object
 {
-    private int BeachDig { get; set; }
+    public int BeachDig { get; set; }
     private readonly List<string> BeachDigs = [
         "You seem to be digging a hole here.",
         "The hole is getting deeper, but that's about it.",

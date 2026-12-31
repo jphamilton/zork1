@@ -20,6 +20,13 @@ public class MainLoop
         Context.Story = story ?? throw new ArgumentNullException(nameof(story));
     }
 
+    // forget the unfinished and repeatable commands of an earlier game
+    public static void Reset()
+    {
+        _previous = null;
+        _lastAction = null;
+    }
+
     public void Run()
     {
         Context.Story.Initialize();
@@ -29,6 +36,12 @@ public class MainLoop
             try
             {
                 var input = Prompt.GetInput();
+
+                if (input == null)
+                {
+                    // end of piped input
+                    break;
+                }
 
                 if (string.IsNullOrEmpty(input))
                 {
@@ -63,15 +76,15 @@ public class MainLoop
                     Output.Print(error);
                 }
             }
-            catch (DeathException dex)
-            {
-                Output.Print(dex.Message);
-                break;
-            }
             catch (Exception ex)
             {
                 Console.WriteLine(ex.ToString());
             }
+        }
+
+        if (Console.IsInputRedirected)
+        {
+            return;
         }
 
         Console.WriteLine();
@@ -126,21 +139,40 @@ public class MainLoop
 
         var status = action.Run();
 
-        if (status.Success && !isAgain)
+        if (status.Success && !isAgain && frame.Sub is not Restart)
         {
             _lastAction = tempFrame;
         }
 
         // check if lights came on or off or if we moved into a dark room
-        CurrentRoom.CheckLight(room, wasLit);
+        // (after a restore or restart there is nothing to compare with)
+        if (frame.Sub is not (Restore or Restart))
+        {
+            CurrentRoom.CheckLight(room, wasLit);
+        }
 
         // run daemons while Verb/Noun/Second still describe this command
-        Clock.Run(frame.Sub.NoTurn);
+        var died = status.Died;
+
+        if (!Flags.Done && !tempFrame.Sub.NoTurn)
+        {
+            try
+            {
+                Clock.Run(false);
+            }
+            catch (DeathException dx)
+            {
+                // killed by something that happened between commands
+                Command.Die(dx);
+                died = true;
+            }
+        }
 
         Context.Verb = null;
         Context.Noun = null;
         Context.Second = null;
 
-        return true;
+        // anything else typed on the same line is dropped after a death
+        return !died && !Flags.Done;
     }
 }

@@ -4,6 +4,8 @@ namespace Zork1.Handlers;
 
 public class Tell : Sub
 {
+    public override bool NoTurn => true;
+
     public override bool Handler(Object noun, Object second)
     {
         if (noun.Animate)

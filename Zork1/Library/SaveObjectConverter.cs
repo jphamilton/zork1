@@ -13,14 +13,47 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
         throw new Exception("Deserialize directly to SaveGame");
     }
 
+    /// <summary>
+    /// Throws if any part of the saved game does not fit this one. Changes nothing.
+    /// </summary>
+    public static void Validate(SaveGame game)
+    {
+        static void Check(bool ok, string what)
+        {
+            if (!ok)
+            {
+                throw new InvalidDataException($"Saved game has the wrong {what}.");
+            }
+        }
+
+        var all = Objects.All.Where(x => x.Id != 0).ToDictionary(x => x.Id);
+
+        Check(game != null && game.Version == SaveGame.CurrentVersion, "version");
+        Check(game.X.Count == all.Count && game.X.Select(x => x.Id).Distinct().Count() == all.Count, "number of objects");
+        Check(all.ContainsKey(game.Player), "player");
+
+        foreach (var w in game.X)
+        {
+            Check(all.TryGetValue(w.Id, out var obj) && obj.GetHashCode() == w.T, "objects");
+            Check(w.P == 0 || all.ContainsKey(w.P), "parent");
+            Check(w.C.All(all.ContainsKey), "children");
+            Check(w.O.All(x => x == -1 || all.ContainsKey(x)), "references");
+            Check(w.AX == GetBoolProps(obj).Count() && Convert.FromBase64String(w.A).Length == (w.AX + 7) / 8, "attributes");
+            Check(w.N.Count == GetNumericProps(obj).Count(), "numbers");
+            Check(w.S.Count == GetStringProps(obj).Count(), "text");
+
+            var references = GetObjectProps(obj).ToList();
+            Check(w.O.Count == references.Count, "references");
+            Check(!references.Where((p, i) => w.O[i] != -1 && !p.PropertyType.IsInstanceOfType(all[w.O[i]])).Any(), "references");
+        }
+
+        Check(game.Daemons.All(x => all.TryGetValue(x, out var obj) && obj.Daemon != null), "daemons");
+        Check(game.Timers.All(x => all.TryGetValue(x.Id, out var obj) && Clock.FindRoutine(obj, x.Method) != null), "timers");
+    }
+
     public static Object Restore(SaveObject w)
     {
-        var obj = Objects.All.FirstOrDefault(x => x.GetHashCode() == w.T);
-
-        if (obj == null)
-        {
-            throw new ArgumentException($"Object with type {w.T} not found.");
-        }
+        var obj = Objects.All.First(x => x.Id == w.Id);
 
         // clear current parent/children
         obj.Parent = null;
@@ -34,7 +67,8 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
 
         if (w.C.Count > 0)
         {
-            obj.Children = [.. Objects.All.Where(x => w.C.Contains(x.Id))];
+            // keep the saved order: rooms and containers are described in it
+            obj.Children = [.. w.C.Select(id => Objects.All.First(x => x.Id == id))];
         }
 
         SetBools(w, obj);
@@ -57,7 +91,7 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
         writer.WriteNumber("id", obj.Id);
         writer.WriteNumber("t", obj.GetHashCode());
 
-        if (obj.Parent != null)
+        if (obj.Parent != null && obj.Parent.Id != 0)
         {
             writer.WriteNumber("p", obj.Parent.Id);
         }
@@ -87,7 +121,7 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
 
             foreach (var o in objects)
             {
-                JsonSerializer.Serialize(writer, o?.Id ?? -1);
+                JsonSerializer.Serialize(writer, o == null || o.Id == 0 ? -1 : o.Id);
             }
 
             writer.WriteEndArray();
@@ -136,7 +170,7 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
     {
         if (obj.Children.Count > 0)
         {
-            var children = obj.Children.Select(x => x.Id);
+            var children = obj.Children.Where(x => x.Id != 0).Select(x => x.Id);
 
             writer.WriteStartArray("c");
 
@@ -191,7 +225,7 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
     private static IOrderedEnumerable<PropertyInfo> GetObjectProps(Object obj)
     {
         return obj.GetType().GetProperties()
-            .Where(prop => prop.PropertyType.IsSubclassOf(typeof(Object)) && ReadWriteProps(prop))
+            .Where(prop => prop.PropertyType.IsAssignableTo(typeof(Object)) && ReadWriteProps(prop))
             .OrderBy(prop => prop.Name);
     }
 
@@ -334,23 +368,13 @@ public class SaveObjectConverter : JsonConverter<SaveObject>
     private static void SetObjects(SaveObject w, Object obj)
     {
         var objProps = GetObjectProps(obj);
-        var objValues = w.X;
+        var objValues = w.O;
 
-        if (objValues.Count > 0)
+        foreach (var objProp in objProps)
         {
-            foreach (var objProp in objProps)
-            {
-                var id = objValues[0];
-
-                if (id > 0)
-                {
-                    var o = Objects.All.Single(x => x.Id == id);
-                    objProp.SetValue(obj, o);
-                }
-
-                objValues.RemoveAt(0);
-            }
+            var id = objValues[0];
+            objProp.SetValue(obj, id == -1 ? null : Objects.All.Single(x => x.Id == id));
+            objValues.RemoveAt(0);
         }
-
     }
 }

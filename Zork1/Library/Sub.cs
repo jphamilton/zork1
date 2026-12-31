@@ -24,8 +24,8 @@ public abstract class Sub
         return Handler(null, null);
     }
 
-    // If true, move counter is not incremented (e.g. score, i)
-    public bool NoTurn { get; set; }
+    // If true, no time passes: the clock doesn't run and the move isn't counted (e.g. score, save)
+    public virtual bool NoTurn { get; set; }
 
     /// <summary>
     /// Pre-validates conditions for Sub (optional) and allows

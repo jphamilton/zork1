@@ -25,9 +25,8 @@ public class TreasureRoom : Room
         {
             var thief = Get<Thief>();
 
-            thief.StopDaemon();
-
-            if (Flags.Dead)
+            // his daemon stops when he is dead or unconscious
+            if (Flags.Dead || !Clock.IsRunning(thief))
             {
                 return false;
             }

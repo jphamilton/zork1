@@ -51,7 +51,7 @@ public abstract class Door : Room
 
     public Room DoorTo()
     {
-        return _doorTo();
+        return _doorTo?.Invoke();
     }
 
     public Direction DoorDirection()
@@ -78,25 +78,27 @@ public abstract class Door : Room
     {
         if (!Locked && Open)
         {
-            return _doorTo();
+            return _doorTo?.Invoke();
         }
 
-        if (_doorDirection() is Down)
+        var direction = DoorDirection();
+
+        if (direction is Down)
         {
             Print($"You are unable to descend by the {Name}.");
         }
-        else if (_doorDirection() is Up)
+        else if (direction is Up)
         {
             Print($"You are unable to ascend by the {Name}.");
         }
-        else if (_doorDirection() != null)
+        else if (direction != null)
         {
             Print($"The {Name} is closed.");
             SetLast.Object(this);
         }
         else
         {
-            string lead = PluralName ? "leads" : "lead";
+            string lead = PluralName ? "lead" : "leads";
             Print($"You can't since the {Name} {lead} to nowhere.");
         }
 

@@ -6,7 +6,7 @@ namespace Zork1.Things;
 
 public class PairOfCandles : Object
 {
-    public int TimeLeft { get; set; } = 22;
+    public int TimeLeft { get; set; } = 75;
 
     public PairOfCandles()
     {
@@ -33,14 +33,15 @@ public class PairOfCandles : Object
 
             TimeLeft--;
 
-            if (Player.Has(this))
+            if (this.In(player) || Location.Has(this))
             {
-                if (TimeLeft == 20)
+                // they last 40 turns, then 20, 10 and 5
+                if (TimeLeft == 35)
                 {
                     Print("^The candles grow shorter.");
                 }
 
-                if (TimeLeft == 10)
+                if (TimeLeft == 15)
                 {
                     Print("^The candles are becoming quite short.");
                 }
@@ -55,14 +56,15 @@ public class PairOfCandles : Object
                     Print("^You'd better have more light than from the pair of candles.");
                 }
 
-                if (TimeLeft <= 0)
-                {
-                    StopDaemon();
-                    Light = false;
-                    On = false;
-                    Flame = false;
-                    RMUNGBIT = true;
-                }
+            }
+
+            if (TimeLeft <= 0)
+            {
+                StopDaemon();
+                Light = false;
+                On = false;
+                Flame = false;
+                RMUNGBIT = true;
             }
 
             return true;

@@ -28,6 +28,6 @@ public class Give : Sub
             return Print($"You can't give a {noun} to a {second}!");
         }
 
-        return Print($"The {noun} refuses it politely.");
+        return Print($"The {second} refuses it politely.");
     }
 }

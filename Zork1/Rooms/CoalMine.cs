@@ -7,7 +7,7 @@ namespace Zork1.Rooms;
 
 public abstract class CoalMine : Room
 {
-    public static PickOne<Room> CoalMineRooms = new([
+    public static PickOne<Room> CoalMineRooms => new([
         Get<Mine4>(),
         Get<Mine3>(),
         Get<Mine2>(),
@@ -85,6 +85,7 @@ public class MineEntrance : Room
             "and there is another exit on the south end of the room.";
         SouthTo<SlideRoom>();
         WestTo<SqueakyRoom>();
+        InTo<SqueakyRoom>();
     }
 }
 

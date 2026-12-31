@@ -17,9 +17,9 @@ public static class CurrentRoom
         // player was in darkness, did not move, and light source was turned on
         if (!wasLit && IsLit() && Player.Location == originalRoom)
         {
-            // will move player to actual room and description
-            // of room will be displayed
-            MovePlayer.To(originalRoom);
+            // now the room can be seen
+            Look(false, true);
+            originalRoom.Visited = !originalRoom.MazeRoom;
             return;
         }
 
@@ -52,7 +52,7 @@ public static class CurrentRoom
             Output.Bold(room.Name);
         }
 
-        if (!force && State.SuperBrief)
+        if (!force && isLit && State.SuperBrief)
         {
             return;
         }
@@ -60,7 +60,7 @@ public static class CurrentRoom
         string desc = null;
         var brief = !State.SuperBrief && !State.Verbose && !Player.Location.Visited;
 
-        if (force || brief || State.Verbose)
+        if (force || brief || State.Verbose || !isLit)
         {
             desc = room.Describe != null ? room.Describe() : room.Description;
         }

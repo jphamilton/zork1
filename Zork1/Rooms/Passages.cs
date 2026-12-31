@@ -30,7 +30,7 @@ public class WindingPassage : Room
         Name = "Winding Passage";
         Description = "This is a winding passage. It seems that there are only exits on the east and north.";
         EastTo<Cave1>();
-        NorthTo<MirrorRoom1>();
+        NorthTo<MirrorRoom2>();
     }
 }
 

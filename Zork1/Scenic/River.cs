@@ -59,6 +59,7 @@ public class River : Object
 
             if (Noun.Flammable)
             {
+                Noun.Remove();
                 return Print($"The {Noun} floats for a moment, then sinks.");
             }
 
@@ -73,8 +74,11 @@ public class River : Object
 
     public void Start(Room river)
     {
-        var speed = RiverSpeed[river];
-        Clock.Queue(RiverDaemon, speed);
+        // the reservoir and the stream have no current
+        if (RiverSpeed.TryGetValue(river, out var speed))
+        {
+            Clock.Queue(RiverDaemon, speed);
+        }
     }
 
     public bool RiverDaemon()

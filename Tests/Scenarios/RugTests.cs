@@ -331,8 +331,9 @@ public class RugTests : BaseTestFixture
         Assert.False(door.Open);
         Assert.True(door.Visited);
         Assert.False(cellar.Visited);
-        Assert.Equal(25, cellar.TakeValue);
-        Assert.Equal(0, State.Score);
+        // the original scores a room when you enter it, lit or not
+        Assert.Equal(0, cellar.TakeValue);
+        Assert.Equal(25, State.Score);
     }
 
     [Theory]

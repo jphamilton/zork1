@@ -129,4 +129,7 @@ public class Grating : Door
             }
         });
     }
+
+    // the rooms on both sides already know when the way is open
+    public override Room GetOtherSide() => Location is GratingRoom ? Location.GetRoomTo<Up>() : Location.GetRoomTo<Down>();
 }

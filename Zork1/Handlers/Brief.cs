@@ -4,6 +4,8 @@ namespace Zork1.Handlers;
 
 public class Brief : Sub
 {
+    public override bool NoTurn => true;
+
     public override bool Handler(Object noun, Object second)
     {
         State.Verbose = false;

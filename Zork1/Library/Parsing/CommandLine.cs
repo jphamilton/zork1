@@ -24,22 +24,27 @@ public static class CommandLine
 
         List<string> current = [];
         List<string> results = [];
-        var hasVerb = Dictionary.Verbs.Contains(tokens[0]);
         string lastToken = null;
 
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i].ToLowerInvariant().Trim();
 
-            var isVerb = Dictionary.Verbs.Contains(token);
+            // "n" and "get" are verbs too
+            var isVerb = Dictionary.Verbs.Contains(ReplacedWords.Get(token));
 
-            if (i > 0 && current.Count > 0 && isVerb && (lastToken == "then" || lastToken == "and"))
+            // "then" always starts a new command, but "and" may only be joining objects
+            if (current.Count > 0 && (lastToken == "then" && token != "then" || lastToken == "and" && isVerb))
             {
                 results.Add(string.Join(' ', current));
                 current = [];
             }
 
-            lastToken = token;
+            // "and then" and "then and" both mean "then"
+            if (token != "and" || lastToken != "then")
+            {
+                lastToken = token;
+            }
 
             if (!IgnoredWords.Contains(token))
             {
@@ -47,7 +52,10 @@ public static class CommandLine
             }
         }
 
-        results.Add(string.Join(' ', current));
+        if (current.Count > 0 || results.Count == 0)
+        {
+            results.Add(string.Join(' ', current));
+        }
 
         return results;
     }

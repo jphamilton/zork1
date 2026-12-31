@@ -107,25 +107,25 @@ public class TrollTests : BaseTestFixture
     }
 
     [Fact]
-    public void he_cannot_hear_a_greeting_while_he_blocks_the_way()
+    public void he_returns_a_greeting_while_he_blocks_the_way()
     {
         InTheTrollRoom();
 
         Execute("hello troll");
 
-        Assert.Contains("can't hear you", ConsoleOut);
+        Assert.Contains("bows his head", ConsoleOut);
         Assert.False(Flags.Troll);
     }
 
     [Fact]
-    public void he_returns_a_greeting_once_the_passages_are_open()
+    public void he_cannot_hear_a_greeting_once_he_is_out_cold()
     {
         var troll = InTheTrollRoom();
         Flags.Troll = true;
 
         Execute("hello troll");
 
-        Assert.Contains("bows his head", ConsoleOut);
+        Assert.Contains("can't hear you", ConsoleOut);
         Assert.Same(Get<TrollRoom>(), troll.Parent);
         Assert.True(Flags.Troll);
     }
@@ -271,15 +271,15 @@ public class TrollTests : BaseTestFixture
     }
 
     [Fact]
-    public void the_axe_can_be_taken_off_him()
+    public void the_axe_cannot_be_taken_off_him()
     {
         var troll = InTheTrollRoom();
         var axe = Get<BloodyAxe>();
 
         Execute("take axe");
 
-        Assert.Contains("Taken.", ConsoleOut);
-        Assert.Same(player, axe.Parent);
+        Assert.Contains("swings it out of your reach", ConsoleOut);
+        Assert.Same(troll, axe.Parent);
         Assert.Contains("brandishing a bloody axe", troll.Describe());
         Assert.False(Flags.Troll);
 
@@ -291,20 +291,24 @@ public class TrollTests : BaseTestFixture
     }
 
     [Fact]
-    public void the_axe_is_white_hot_when_the_thief_is_in_the_room()
+    public void the_axe_is_white_hot_on_the_floor_until_he_is_beaten()
     {
         var troll = InTheTrollRoom();
         var axe = Get<BloodyAxe>();
-        var thief = Get<Thief>();
-        thief.Concealed = false;
-        thief.Move(Get<TrollRoom>());
+        axe.MoveHere();
+        axe.Scenery = false;
 
         Execute("take axe");
 
         Assert.Contains("seems white-hot", ConsoleOut);
         Assert.Contains("can't hold on to it", ConsoleOut);
-        Assert.Same(troll, axe.Parent);
-        Assert.False(Flags.Troll);
+        Assert.Same(Get<TrollRoom>(), axe.Parent);
+        Assert.Same(Get<TrollRoom>(), troll.Parent);
+
+        Flags.Troll = true;
+        Execute("take axe");
+
+        Assert.Same(player, axe.Parent);
     }
 
     [Fact]
@@ -359,7 +363,7 @@ public class TrollTests : BaseTestFixture
     }
 
     [Fact]
-    public void a_knockout_blow_still_ends_in_the_black_fog()
+    public void a_knockout_blow_leaves_him_unconscious_and_opens_the_passages()
     {
         var troll = InTheTrollRoom();
         Inv<Sword>();
@@ -369,13 +373,92 @@ public class TrollTests : BaseTestFixture
         Execute("attack troll with sword");
 
         Assert.Contains("into dreamland", ConsoleOut);
-        Assert.Contains("black fog", ConsoleOut);
-        Assert.DoesNotContain("unconscious troll", ConsoleOut);
-        Assert.Null(troll.Parent);
+        Assert.DoesNotContain("black fog", ConsoleOut);
+        Assert.Contains("unconscious troll", troll.Describe());
+        Assert.Same(Get<TrollRoom>(), troll.Parent);
+        Assert.True(troll.Strength < 0);
+        Assert.False(troll.Fight);
         Assert.Same(Get<TrollRoom>(), axe.Parent);
         Assert.False(axe.Scenery);
         Assert.True(axe.Weapon);
         Assert.True(Flags.Troll);
+
+        Execute("east");
+
+        Assert.Same(Get<EastWestPassage>(), Location);
+    }
+
+    [Fact]
+    public void he_wakes_up_and_takes_his_axe_back()
+    {
+        var troll = InTheTrollRoom();
+        Inv<Sword>();
+        Random.Script(5, 0);
+        Execute("attack troll with sword");
+        ClearOutput();
+
+        // nobody wakes on the first turn, and then the chance is 25%
+        Clock.Run(true);
+        Assert.True(troll.Strength < 0);
+        Random.Script(25);
+        Clock.Run(true);
+
+        Assert.Contains("The troll stirs", ConsoleOut);
+        Assert.True(troll.Strength > 0);
+        Assert.Same(troll, Get<BloodyAxe>().Parent);
+        Assert.False(Flags.Troll);
+    }
+
+    [Theory]
+    [InlineData(true, "The unarmed troll cannot defend himself")]
+    [InlineData(false, "The unconscious troll cannot defend himself")]
+    public void a_blow_while_he_is_unconscious_kills_him(bool axeOnTheFloor, string message)
+    {
+        var troll = InTheTrollRoom();
+        Inv<Sword>();
+        troll.Strength = -2;
+        Flags.Troll = true;
+
+        if (axeOnTheFloor)
+        {
+            Get<BloodyAxe>().MoveHere();
+        }
+
+        Execute("attack troll with sword");
+
+        Assert.Contains(message, ConsoleOut);
+        Assert.Null(troll.Parent);
+        Assert.True(Flags.Troll);
+    }
+
+    [Fact]
+    public void with_his_axe_back_he_can_defend_himself_again()
+    {
+        var troll = InTheTrollRoom();
+        DisarmHim();
+        Random.Script(0);
+        Clock.Run(true);
+        Assert.Same(troll, Get<BloodyAxe>().Parent);
+        ClearOutput();
+        Random.Script(0, 0);
+
+        Execute("attack troll with sword");
+
+        Assert.DoesNotContain("unarmed", ConsoleOut);
+        Assert.Same(Get<TrollRoom>(), troll.Parent);
+    }
+
+    [Fact]
+    public void swinging_a_weapon_at_him_is_an_attack()
+    {
+        var troll = InTheTrollRoom();
+        Inv<Sword>();
+        Random.Script(7, 0);
+
+        Execute("swing sword at troll");
+
+        Assert.Contains("removes his head", ConsoleOut);
+        Assert.Null(troll.Parent);
     }
 
     [Fact]
@@ -405,7 +488,7 @@ public class TrollTests : BaseTestFixture
     }
 
     [Fact]
-    public void he_picks_the_axe_up_again_without_a_word()
+    public void he_picks_the_axe_up_again_and_says_so()
     {
         var troll = InTheTrollRoom();
         var axe = Get<BloodyAxe>();
@@ -415,7 +498,7 @@ public class TrollTests : BaseTestFixture
 
         Clock.Run(true);
 
-        Assert.True(string.IsNullOrWhiteSpace(ConsoleOut));
+        Assert.Contains("recovers his weapon", ConsoleOut);
         Assert.Same(troll, axe.Parent);
         Assert.True(axe.Scenery);
         Assert.False(axe.Weapon);
@@ -432,7 +515,7 @@ public class TrollTests : BaseTestFixture
         var sword = Inv<Sword>();
         Random.Script(50);
 
-        Execute("take axe");
+        axe.Move(player);
         Execute("give sword to troll");
         ClearOutput();
 

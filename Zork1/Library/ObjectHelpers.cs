@@ -271,8 +271,6 @@ public abstract partial class Object
 
     public bool GoTo(Room room, bool showRoomDesc = true)
     {
-        var current = Player.Location;
-
         var before = room.GetBeforeRoutine(typeof(Enter)) ?? room.GetBeforeRoutine(typeof(Go));
 
         if (before != null && before())
@@ -281,15 +279,7 @@ public abstract partial class Object
             return true;
         }
 
-        var handled = MovePlayer.To(room, showRoomDesc);
-
-        if (handled)
-        {
-            var after = current.GetAfterRoutine(typeof(Exit));
-            after?.Invoke();
-        }
-
-        return handled;
+        return MovePlayer.To(room, showRoomDesc);
     }
 
     #endregion

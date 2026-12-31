@@ -5,6 +5,9 @@ namespace Zork1.Library.Things;
 
 public abstract class Villain : Object
 {
+    // chance of coming round, grows while unconscious
+    public int WakeUpChance { get; set; }
+
     public VillainDefinitionEntry Definition => MeleeDefinitions.VillainDefinitions.Single(x => x.Villain == this);
 
     public bool FightAction(CombatFlags flags)
@@ -56,11 +59,6 @@ public abstract class Villain : Object
         return false;
     }
 
-    public Object GetWeapon()
-    {
-        return Items.FirstOrDefault(x => x.Weapon);
-    }
-
     public bool CheckStrength()
     {
         if (Strength >= 0)
@@ -91,6 +89,12 @@ public abstract class Villain : Object
     public int FightStrength(Object playerWeapon = null)
     {
         int effectiveStrength = Strength;
+
+        if (effectiveStrength < 0)
+        {
+            // unconscious
+            return effectiveStrength;
+        }
 
         if (this is Thief thief && thief.Engrossed)
         {

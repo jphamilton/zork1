@@ -10,7 +10,6 @@ public class ReservoirNorth : Room
     public ReservoirNorth()
     {
         DryLand = true;
-        Light = true;
     }
 
     public override void Initialize()
@@ -56,7 +55,6 @@ public class Reservoir : Room
     public Reservoir()
     {
         WaterRoom = true;
-        Light = true;
     }
 
     public override void Initialize()
@@ -104,7 +102,6 @@ public class ReservoirSouth : Room
     public ReservoirSouth()
     {
         DryLand = true;
-        Light = true;
     }
 
     public override void Initialize()

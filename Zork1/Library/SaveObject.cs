@@ -14,7 +14,7 @@ public class SaveObject
     public int AX { get; set; }
     public List<double> N { get; set; } = [];
     public List<string> S { get; set; } = [];
-    public List<int> X { get; set; } = [];
+    public List<int> O { get; set; } = [];
 
     public Object Object { get; }
 

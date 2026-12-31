@@ -65,7 +65,7 @@ public class Maze9 : Maze
     public override void Initialize()
     {
         NorthWestTo<Maze9>();
-        NorthEastTo<Maze6>();
+        NorthEastTo<Maze7>();
         SouthTo<Maze7>();
         WestTo<Maze8>();
     }

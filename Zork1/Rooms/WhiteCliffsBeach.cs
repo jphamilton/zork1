@@ -25,6 +25,7 @@ public abstract class BeachRoom : Room
             if (Player.Has(boat))
             {
                 boat.Deflated = false;
+                return false;
             }
 
             boat.Deflated = true;
@@ -32,6 +33,9 @@ public abstract class BeachRoom : Room
             return false;
         });
     }
+
+    // The flag can be a command old, so look at what the player is carrying too
+    protected static bool TooWide(MagicBoat boat) => !boat.Deflated || Player.Has(boat);
 }
 
 public class Beach1 : BeachRoom
@@ -45,7 +49,7 @@ public class Beach1 : BeachRoom
 
         var boat = Get<MagicBoat>();
 
-        NorthTo(() => boat.Deflated ? Get<Beach2>() : NoGo(TooNarrow));
+        NorthTo(() => TooWide(boat) ? NoGo(TooNarrow) : Get<Beach2>());
     }
 }
 
@@ -60,7 +64,7 @@ public class Beach2 : BeachRoom
 
         var boat = Get<MagicBoat>();
 
-        SouthTo(() => boat.Deflated ? Get<Beach1>() : NoGo(TooNarrow));
-        WestTo(() => boat.Deflated ? Get<DampCave>() : NoGo(TooNarrow));
+        SouthTo(() => TooWide(boat) ? NoGo(TooNarrow) : Get<Beach1>());
+        WestTo(() => TooWide(boat) ? NoGo(TooNarrow) : Get<DampCave>());
     }
 }

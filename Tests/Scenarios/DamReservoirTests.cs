@@ -13,6 +13,11 @@ public class DamReservoirTests : BaseTestFixture
         Clock.Interrupt<FightDaemon>();
         Clock.Interrupt<Sword>();
         Clock.Interrupt<Thief>();
+
+        // most of these rooms are dark
+        var lantern = Inv<BrassLantern>();
+        lantern.On = true;
+        lantern.Light = true;
     }
 
     [Fact]
@@ -123,23 +128,19 @@ public class DamReservoirTests : BaseTestFixture
     public void the_red_button_toggles_the_control_room_lights()
     {
         var room = Get<MaintenanceRoom>();
-        Assert.True(room.Light);
-
-        var lantern = Inv<BrassLantern>();
-        lantern.On = true;
-        lantern.Light = true;
+        Assert.False(room.Light);
         Location = room;
 
         Execute("push red button");
 
-        Assert.Contains("shut off", ConsoleOut);
-        Assert.False(room.Light);
+        Assert.Contains("come on", ConsoleOut);
+        Assert.True(room.Light);
 
         ClearOutput();
         Execute("push red button");
 
-        Assert.Contains("come on", ConsoleOut);
-        Assert.True(room.Light);
+        Assert.Contains("shut off", ConsoleOut);
+        Assert.False(room.Light);
     }
 
     [Fact]

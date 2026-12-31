@@ -96,29 +96,8 @@ public class LivingRoom : AboveGround
             return Print("The door is nailed shut.");
         });
 
-        Before<Take>(() =>
-        {
-            if (Noun.Parent is TrophyCase && Noun.TrophyValue > 0)
-            {
-                Score.RemoveTrophy(Noun);
-            }
-
-            return false;
-        });
-
-        Before<Insert>(() =>
-        {
-            if (Second is not TrophyCase)
-            {
-                return false;
-            }
-
-            if (Player.Has(Noun) && Noun.TrophyValue > 0)
-            {
-                Score.AddTrophy(Noun);
-            }
-
-            return false;
-        });
+        // count what is really in the case, once the command has finished
+        After<Take>(Score.ScoreTrophies);
+        After<Insert>(Score.ScoreTrophies);
     }
 }

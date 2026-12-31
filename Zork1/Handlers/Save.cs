@@ -78,6 +78,8 @@ public abstract class GameFile : Sub
 
 public class Save : GameFile
 {
+    public override bool NoTurn => true;
+
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         Converters = { new SaveObjectConverter() },
@@ -100,8 +102,12 @@ public class Save : GameFile
 
             var saveGame = new SaveGame
             {
+                Version = SaveGame.CurrentVersion,
+                Player = player.Id,
                 X = objects,
             };
+
+            Clock.SaveTo(saveGame);
 
             var json = JsonSerializer.Serialize(saveGame, SerializerOptions);
             var encoded = Encode(json);

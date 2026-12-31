@@ -17,16 +17,22 @@ public class Score : Sub
         return PrintScore(false);
     }
 
-    public static void AddTrophy(Object obj)
+    /// <summary>
+    /// Scores the trophy case by its contents. Safe to call any number of times.
+    /// </summary>
+    public static void ScoreTrophies()
     {
-        Output.Debug($"{obj} +{obj.TrophyValue}");
-        Update(obj.TrophyValue);
-    }
+        var total = Get<TrophyCase>().Children.Sum(x => x.TrophyValue);
+        var change = total - State.TrophyScore;
 
-    public static void RemoveTrophy(Object obj)
-    {
-        Output.Debug($"{obj} -{obj.TrophyValue}");
-        Update(-obj.TrophyValue);
+        if (change == 0)
+        {
+            return;
+        }
+
+        Output.Debug($"trophy case {change:+0;-0}");
+        State.TrophyScore = total;
+        Update(change);
     }
 
     public static void ScoreObject(Object obj)
@@ -108,5 +114,7 @@ public class Score : Sub
 
         Get<AncientMap>().Concealed = false;
         Get<WestOfHouse>().Visited = false;
+
+        Print("An almost inaudible voice whispers in your ear, ~Look to your treasures for the final secret.~");
     }
 }

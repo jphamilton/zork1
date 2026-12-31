@@ -36,11 +36,27 @@ public class CommandLineTests : BaseTestFixture
         Assert.Equal("read leaflet", commands[1]);
     }
 
+    [Theory]
+    [InlineData("n. e. u", "n|e|u")]
+    [InlineData("n then e then u", "n|e|u")]
+    [InlineData("look. get lamp", "look|get lamp")]
+    [InlineData("open case and get sword", "open case|get sword")]
+    [InlineData("take bottle and lamp", "take bottle lamp")]
+    [InlineData("take bottle, lamp", "take bottle lamp")]
+    [InlineData("look. xyzzyx", "look|xyzzyx")]
+    [InlineData("look.", "look")]
+    [InlineData("look then and east", "look|east")]
+    public void shorthand_and_synonyms_start_a_new_command(string input, string expected)
+    {
+        Assert.Equal(expected.Split('|'), CommandLine.GetCommands(input));
+    }
+
     [Fact]
     public void actors_1()
     {
         // tell thief "drop knife"
         var commands = CommandLine.GetCommands("tell thief \"drop knife\"");
+        Assert.Equal(["tell thief \"drop knife\""], commands);
     }
 
     [Fact]
@@ -49,6 +65,7 @@ public class CommandLineTests : BaseTestFixture
         // tell thief
         // drop knife
         var commands = CommandLine.GetCommands("thief, drop knife");
+        Assert.Equal(["thief", "drop knife"], commands);
     }
 
     [Fact]
@@ -59,13 +76,16 @@ public class CommandLineTests : BaseTestFixture
         // tell troll
         // drop axe
         var commands = CommandLine.GetCommands("drop sword and tell troll \"drop axe\"");
+        Assert.Equal(["drop sword", "tell troll \"drop axe\""], commands);
     }
 
     [Fact]
     public void actors_4()
     {
-        // multi-command with talking - this syntax discards everything after talk (drop sword not run)
+        // multi-command with talking - the original discards everything after talk (drop sword not run),
+        // but talking to actors is not implemented yet
         var commands = CommandLine.GetCommands("tell troll \"drop axe\" and drop sword");
+        Assert.Equal(["tell troll \"drop axe\"", "drop sword"], commands);
     }
 
     [Fact]
@@ -74,6 +94,7 @@ public class CommandLineTests : BaseTestFixture
         // empty tell
         // this will reach Before<Tell> on troll
         var commands = CommandLine.GetCommands("tell troll");
+        Assert.Equal(["tell troll"], commands);
     }
 
     [Fact]
@@ -82,5 +103,6 @@ public class CommandLineTests : BaseTestFixture
         // tell me
         // hello
         var commands = CommandLine.GetCommands("say \"hello\"");
+        Assert.Equal(["say \"hello\""], commands);
     }
 }

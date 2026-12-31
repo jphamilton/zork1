@@ -38,8 +38,7 @@ public class UpATree : SongBirdRoom
         Before<Dive>(() =>
         {
             Print("In a feat of unaccustomed daring, you manage to land on your feet without killing yourself.");
-            Move<ForestPath>();
-            return true;
+            return GoTo<ForestPath>();
         });
 
         Before<Drop>(() =>

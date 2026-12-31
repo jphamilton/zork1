@@ -121,6 +121,135 @@ public class ThiefTests : BaseTestFixture
         Assert.Same(room, skull.Parent);
     }
 
+    [Fact]
+    public void a_gift_wakes_him_and_he_goes_back_to_work()
+    {
+        var thief = OutCold<Cellar>();
+
+        Execute("give lunch to thief");
+
+        Assert.Contains("suddenly recovers consciousness", ConsoleOut);
+        Assert.Equal(5, thief.Strength);
+        Assert.Contains("vicious-looking stiletto", thief.Description);
+        Assert.Same(thief, Get<Stiletto>().Parent);
+        Assert.True(Clock.IsRunning(thief));
+    }
+
+    [Fact]
+    public void he_catches_what_you_throw_at_him()
+    {
+        Location = Get<Cellar>();
+        var thief = Appear();
+        var egg = Inv<JeweledEgg>();
+
+        Execute("throw egg at thief");
+
+        Assert.Contains("unexpected generosity", ConsoleOut);
+        Assert.Same(thief, egg.Parent);
+        Assert.True(thief.Engrossed);
+    }
+
+    [Fact]
+    public void he_defends_his_hideaway_every_time()
+    {
+        var thief = Get<Thief>();
+        Flags.AlwaysLit = true;
+        thief.Move(Get<Cellar>());
+        Location = Get<CyclopsRoom>();
+
+        Assert.True(Clock.IsRunning(thief));
+        player.GoTo<TreasureRoom>();
+        Assert.Contains("scream of anguish", ConsoleOut);
+        Assert.Same(Location, thief.Parent);
+        Assert.True(thief.Fight);
+        Assert.True(Clock.IsRunning(thief));
+
+        Location = Get<CyclopsRoom>();
+        thief.Move(Get<Cellar>());
+        thief.Fight = false;
+        ClearOutput();
+        player.GoTo<TreasureRoom>();
+
+        Assert.Contains("scream of anguish", ConsoleOut);
+        Assert.Same(Location, thief.Parent);
+        Assert.True(thief.Fight);
+    }
+
+    [Fact]
+    public void dead_or_unconscious_he_does_not_come_back_to_defend_it()
+    {
+        Flags.AlwaysLit = true;
+        var thief = OutCold<Cellar>();
+
+        player.GoTo<TreasureRoom>();
+
+        Assert.DoesNotContain("scream of anguish", ConsoleOut);
+        Assert.Same(Get<Cellar>(), thief.Parent);
+    }
+
+    [Fact]
+    public void his_booty_can_be_picked_up_wherever_he_dies()
+    {
+        Location = Get<Cellar>();
+        Flags.AlwaysLit = true;
+        var thief = Appear();
+        var egg = Get<JeweledEgg>();
+        egg.Move(thief);
+        egg.Concealed = true;
+
+        thief.OnKilled();
+        thief.Remove();
+
+        Assert.Contains("His booty remains", ConsoleOut);
+        Assert.False(egg.Concealed);
+
+        Execute("take egg");
+
+        Assert.Same(player, egg.Parent);
+    }
+
+    [Fact]
+    public void a_near_miss_frightens_him_into_dropping_his_loot()
+    {
+        Location = Get<Cellar>();
+        Flags.AlwaysLit = true;
+        var thief = Appear();
+        var egg = Get<JeweledEgg>();
+        egg.Move(thief);
+        egg.Concealed = true;
+        Inv<NastyKnife>();
+        Random.Script(0);
+
+        Execute("throw nasty knife at thief");
+
+        Assert.Contains("the contents of his bag fall on the floor", ConsoleOut);
+        Assert.Same(Get<Cellar>(), egg.Parent);
+        Assert.False(egg.Concealed);
+        Assert.True(thief.Concealed);
+        Assert.Same(thief, Get<LargeBag>().Parent);
+        Assert.Same(thief, Get<Stiletto>().Parent);
+    }
+
+    private Thief Appear()
+    {
+        Flags.AlwaysLit = true;
+        var thief = Here<Thief>();
+        thief.Concealed = false;
+        return thief;
+    }
+
+    private Thief OutCold<T>() where T : Room
+    {
+        Location = Get<T>();
+        Inv<Lunch>();
+        var thief = Appear();
+        thief.Strength = -5;
+        thief.OnKnockedOut();
+        Assert.False(Clock.IsRunning(thief));
+        ClearOutput();
+        return thief;
+    }
+
     private static List<Room> Patrol()
     {
         return Objects.All

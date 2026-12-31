@@ -16,7 +16,6 @@ public abstract partial class Object
     /// <summary>
     /// Normal every day object description
     /// </summary>
-    [JsonIgnore]
     public string Description { get; set; }
 
     /// <summary>

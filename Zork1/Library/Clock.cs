@@ -19,6 +19,56 @@ public static class Clock
         Wait = false;
     }
 
+    #region Save and Restore
+
+    public static void SaveTo(SaveGame game)
+    {
+        game.Daemons = [.. _daemons.Where(x => x.Id != 0).Select(x => x.Id)];
+
+        foreach (var (routine, ticks) in _clock)
+        {
+            var owner = Objects.All.FirstOrDefault(x => x.Daemon == routine);
+
+            // otherwise it has to be a named method on an object, see FindRoutine
+            var method = owner == null ? routine.Method.Name : null;
+            owner ??= routine.Target as Object;
+
+            if (owner == null || FindRoutine(owner, method) != routine)
+            {
+                throw new InvalidOperationException($"Timer {routine.Method.Name} can't be saved.");
+            }
+
+            game.Timers.Add(new SaveTimer { Id = owner.Id, Method = method, Ticks = ticks });
+        }
+    }
+
+    public static void RestoreFrom(SaveGame game)
+    {
+        Clear();
+
+        foreach (var id in game.Daemons)
+        {
+            _daemons.Add(Objects.All.First(x => x.Id == id));
+        }
+
+        foreach (var timer in game.Timers)
+        {
+            _clock[FindRoutine(Objects.All.First(x => x.Id == timer.Id), timer.Method)] = timer.Ticks;
+        }
+    }
+
+    public static Func<bool> FindRoutine(Object obj, string method)
+    {
+        if (method == null)
+        {
+            return obj.Daemon;
+        }
+
+        return obj.GetType().GetMethod(method, Type.EmptyTypes)?.CreateDelegate<Func<bool>>(obj);
+    }
+
+    #endregion
+
     public static bool Run(bool noTurn)
     {
         if (Wait)
@@ -55,10 +105,18 @@ public static class Clock
 
         foreach (var routine in due)
         {
-            _running = true;
             _clock.TryRemove(routine, out _);
-            routine();
-            _running = false;
+
+            try
+            {
+                _running = true;
+                routine();
+            }
+            finally
+            {
+                // a routine can kill the player
+                _running = false;
+            }
         }
 
         if (!noTurn)
@@ -115,6 +173,8 @@ public static class Clock
 
         _daemons.Add(obj);
     }
+
+    public static bool IsRunning(Object obj) => _daemons.Contains(obj);
 
     public static void Interrupt<T>() where T : Object
     {

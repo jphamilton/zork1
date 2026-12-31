@@ -34,7 +34,7 @@ public class LoudRoom : Room
             StringBuilder sb = new("This is a large room with a ceiling which cannot be detected from the ground. " +
                 "There is a narrow passage from east to west and a stone stairway leading upward.");
 
-            if (Echo)
+            if (Echo || (!Flags.DamOpen && Flags.LowTide))
             {
                 sb.Append(" The room is eerie in its quietness.");
             }
@@ -89,9 +89,18 @@ public class LoudRoom : Room
                 Print("^The rest of your commands have been lost in the noise.");
             }
 
+            Context.Interrupted = true;
+
             while (true)
             {
                 var input = Prompt.GetInput();
+
+                if (input == null)
+                {
+                    // nothing more will be typed
+                    Flags.Done = true;
+                    return true;
+                }
 
                 if (string.IsNullOrEmpty(input))
                 {

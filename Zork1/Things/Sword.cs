@@ -8,7 +8,7 @@ public class Sword : Object
 {
     public int VillainNear { get; set; }
 
-    private const string Bright = "^Your sword is glowing very brightly.";
+    private const string Bright = "^Your sword has begun to glow very brightly.";
     private const string FaintGlow = "^Your sword is glowing with a faint blue glow.";
 
     public Sword()
@@ -30,14 +30,21 @@ public class Sword : Object
         {
             if (VillainNear == 1)
             {
-                return Print(FaintGlow);
+                return Print("Your sword is glowing with a faint blue glow.");
             }
 
-            if (VillainNear != 2)
+            if (VillainNear == 2)
             {
-                return Print(Bright);
+                return Print("Your sword is glowing very brightly.");
             }
 
+            return false;
+        });
+
+        // death stops the glow until the sword is picked up again
+        Before<Take>(() =>
+        {
+            StartDaemon();
             return false;
         });
 
@@ -83,7 +90,7 @@ public class Sword : Object
         return true;
     }
 
-    private bool Infested(Room room) => room.Children.Any(o => o is Villain);
+    private static bool Infested(Room room) => room != null && room.Children.Any(o => o.Animate && !o.Concealed);
 
     private bool InfestedNextDoor()
     {

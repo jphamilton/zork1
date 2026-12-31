@@ -11,6 +11,6 @@ public class Swing : Sub
             return Print("Whoosh!");
         }
 
-        return Redirect.To<Attack>(noun, second);
+        return Redirect.To<Attack>(second, noun);
     }
 }

@@ -23,12 +23,18 @@ public class GasRoom : Room
         UpTo<SmellyRoom>();
         EastTo<Mine4>();
 
-        Before(() =>
+        // after every command here, and on the way in
+        After(() =>
         {
+            if (Location != this)
+            {
+                return;
+            }
+
             var (pair_of_candles, torch, matchbook) = Get<PairOfCandles, Torch, Matchbook>();
             bool burn_flag = false;
 
-            if (Verb is Burn || Verb is SwitchOn && (Noun == pair_of_candles || Noun == matchbook || Noun == torch))
+            if ((Verb is Burn || Verb is SwitchOn) && (Noun == pair_of_candles || Noun == matchbook || Noun == torch))
             {
                 burn_flag = true;
             }
@@ -37,7 +43,7 @@ public class GasRoom : Room
                 (!torch.In(player) || !torch.Light) &&
                 (!matchbook.In(player) || !matchbook.Light))
             {
-                return false;
+                return;
             }
 
             if (burn_flag)
@@ -49,7 +55,7 @@ public class GasRoom : Room
                 Print("Oh dear. It appears that the smell coming from this room was coal gas. I would have thought twice about carrying flaming objects in here.");
             }
 
-            return JigsUp("^      ** BOOOOOOOOOOOM **");
+            JigsUp("^      ** BOOOOOOOOOOOM **");
         });
     }
 }

@@ -28,6 +28,7 @@ public class River1 : RiverRoom
 
     public override void Initialize()
     {
+        base.Initialize();
         Name = "Frigid River";
         Description = "The sound of rushing water is nearly unbearable here. On the east shore is a large landing area.";
         WithScenery<Water, River>();
@@ -38,13 +39,9 @@ public class River1 : RiverRoom
 
 public class FrigidRiver : RiverRoom
 {
-    public FrigidRiver()
-    {
-        Light = true;
-    }
-
     public override void Initialize()
     {
+        base.Initialize();
         Name = "Frigid River";
         Description = "The river is running faster here and the sound ahead appears to be that of rushing water. " +
             "On the east shore is a sandy beach. A small area of beach can also be seen below the cliffs on the west shore.";
@@ -58,13 +55,9 @@ public class FrigidRiver : RiverRoom
 
 public class River2 : RiverRoom
 {
-    public River2()
-    {
-        Light = true;
-    }
-
     public override void Initialize()
     {
+        base.Initialize();
         Name = "Frigid River";
         Description = "The river descends here into a valley. There is a narrow beach on the west shore below the cliffs. In the distance a faint rumbling can be heard.";
         LandTo<Beach2>();
@@ -75,13 +68,9 @@ public class River2 : RiverRoom
 
 public class River3 : RiverRoom
 {
-    public River3()
-    {
-        Light = true;
-    }
-
     public override void Initialize()
     {
+        base.Initialize();
         Name = "Frigid River";
         Description = "The river turns a corner here making it impossible to see the Dam. The White Cliffs loom on " +
             "the east bank and large rocks prevent landing on the west.";
@@ -102,6 +91,7 @@ public class River4 : RiverRoom
 
     public override void Initialize()
     {
+        base.Initialize();
         Name = "Frigid River";
         Description = "You are on the Frigid River in the vicinity of the Dam. The river flows quietly here. There is a landing on the west shore.";
         WithScenery<Water, River>();

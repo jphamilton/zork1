@@ -5,7 +5,7 @@ namespace Zork1.Things;
 
 public class BrassLantern : Object
 {
-    public int TimeLeft { get; set; } = 200;
+    public int TimeLeft { get; set; } = 385;
 
     public BrassLantern()
     {
@@ -81,14 +81,15 @@ public class BrassLantern : Object
 
             TimeLeft--;
 
-            if (Player.Has(this))
+            if (this.In(player) || Location.Has(this))
             {
-                if (TimeLeft == 100)
+                // it dims after 200 turns, then 100 more, then 70 more, and has 15 left
+                if (TimeLeft == 185)
                 {
                     Print("The lamp appears a bit dimmer.");
                 }
 
-                if (TimeLeft == 70)
+                if (TimeLeft == 85)
                 {
                     Print("The lamp is definitely dimmer now.");
                 }

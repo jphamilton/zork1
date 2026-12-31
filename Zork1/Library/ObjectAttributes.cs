@@ -58,7 +58,7 @@ public partial class Object
     public bool Weapon { get; set; }                        // WEAPONBIT weapon
     public bool Worn { get; set; }                          // Clothing is being worn
     public int Strength { get; set; }                       // Related to health
-    public int Size { get; set; }                           // Related to capacity?
+    public int Size { get; set; } = 5;                      // Weight, 5 unless an object says otherwise
     public int TakeValue { get; set; }                      // Value added to score for taking object or visiting special room
     [JsonIgnore]
     public string Text { get; set; }                        // Text for Readable objects

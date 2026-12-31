@@ -32,7 +32,7 @@ public class VillainDefinitionEntry
     public Villain Villain { get; }
     public Object EffectiveWeapon { get; }
     public int InitialStrength { get; }
-    public int WakeUpChance { get; set; }
+    public int WakeUpChance { get => Villain.WakeUpChance; set => Villain.WakeUpChance = value; }
     public MeleeDefinition MeleeData { get; }
 
     public VillainDefinitionEntry(Villain villain, Object weapon, int initialStr, int wakeUpChance, MeleeDefinition meleeDef)

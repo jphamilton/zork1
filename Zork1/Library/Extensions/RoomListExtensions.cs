@@ -15,17 +15,14 @@ public static class RoomListExtensions
 
         index++;
 
-        // Forest and the white house pass wrap=true, and their lists are built for this end test.
-        if (wrap)
+        if (index >= rooms.Count)
         {
-            if (index >= rooms.Count - 1)
+            if (!wrap)
             {
-                index = 0;
+                return null;
             }
-        }
-        else if (index >= rooms.Count)
-        {
-            return null;
+
+            index = 0;
         }
 
         return rooms[index];

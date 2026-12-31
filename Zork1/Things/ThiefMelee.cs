@@ -31,6 +31,12 @@ public partial class Thief : Villain
 
         var dropped = ThiefDies(Location);
 
+        // The original leaves these invisible outside the Treasure Room, which loses them for good.
+        foreach (var obj in dropped)
+        {
+            obj.Concealed = false;
+        }
+
         if (Location is TreasureRoom)
         {
             var revealed = new List<Object>();

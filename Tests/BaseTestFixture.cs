@@ -172,6 +172,24 @@ public abstract class BaseTestFixture : IDisposable
         return null;
     }
 
+    /// <summary>
+    /// Plays one full turn, as the game does: Execute never runs the clock.
+    /// Returns false if any other commands on the line would be dropped.
+    /// </summary>
+    protected bool Turn(string input)
+    {
+        _output = null;
+
+        var result = MainLoop.CommandRun(input, out var error);
+
+        if (error != null)
+        {
+            Output.Print(error);
+        }
+
+        return result;
+    }
+
     private static void ClearCommandContext()
     {
         Context.Verb = null;

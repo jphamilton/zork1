@@ -19,8 +19,8 @@ public class BloodyAxe : Object
         Adjectives = ["axe", "ax", "bloody"];
         Before<Take>(() =>
         {
-            var troll = Get<Thief>();
-            return troll.TryTakeWeapon(this);
+            // he can't object once he is dead or unconscious
+            return !Flags.Troll && Get<Troll>().TryTakeWeapon(this);
         });
     }
 }

@@ -6,7 +6,7 @@ namespace Zork1.Scenic;
 
 public abstract class Basket : Container
 {
-    protected static bool Raised { get; set; } = true;
+    protected static bool Raised => Get<Basket1>().Parent is ShaftRoom;
 
     public Basket()
     {
@@ -38,7 +38,6 @@ public abstract class Basket : Container
 
             basket1.Move(shaft_room);
             basket2.Move(drafty_room);
-            Raised = true;
             SetLast.Object(basket1);
 
             return Print("The basket is raised to the top of the shaft.");
@@ -53,7 +52,6 @@ public abstract class Basket : Container
 
             basket1.Move(drafty_room);
             basket2.Move(shaft_room);
-            Raised = false;
             SetLast.Object(basket2);
 
             return Print("The basket is lowered to the bottom of the shaft.");

@@ -1,4 +1,5 @@
 ﻿using Zork1.Handlers;
+using Zork1.Library;
 using Zork1.Rooms;
 
 namespace Zork1.Things;
@@ -47,7 +48,7 @@ public class RedHotBell : Object
                 return Print("The heat from the bell is too intense.");
             }
 
-            return false;
+            return Print("The bell is too hot to reach.");
         });
 
         Before<Pour>(() =>
@@ -66,6 +67,9 @@ public class RedHotBell : Object
 
     public bool CoolBell()
     {
+        // water cools it early
+        Clock.Interrupt(CoolBell);
+
         Remove();
 
         var brass_bell = Get<BrassBell>();

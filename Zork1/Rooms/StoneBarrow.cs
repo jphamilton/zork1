@@ -14,6 +14,7 @@ public class StoneBarrow : AboveGround
             "You cannot see into the dark of the tomb.";
         WithScenery<StoneDoor, StoneBarrowOb>();
         NorthEastTo<WestOfHouse>();
+        WestTo<InsideTheBarrow>();
     }
 }
 

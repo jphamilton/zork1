@@ -1,10 +1,13 @@
 ﻿using System.Text.Json;
 using Zork1.Library;
+using Zork1.Library.Things;
 
 namespace Zork1.Handlers;
 
 public class Restore : GameFile
 {
+    public override bool NoTurn => true;
+
     public override bool Handler(Object noun, Object second)
     {
         var path = GetFile(false, out var aborted);
@@ -32,15 +35,19 @@ public class Restore : GameFile
 
             var game = JsonSerializer.Deserialize<SaveGame>(json, options);
 
-            if (game != null)
-            {
-                foreach (var w in game.X)
-                {
-                    var obj = SaveObjectConverter.Restore(w);
-                }
+            // the current game goes on untouched if this file can't be used
+            SaveObjectConverter.Validate(game);
 
-                CurrentRoom.Look(true);
+            foreach (var w in game.X)
+            {
+                SaveObjectConverter.Restore(w);
             }
+
+            Player.Set(Objects.All.First(x => x.Id == game.Player));
+            Context.Winner = Player.Instance;
+            Clock.RestoreFrom(game);
+
+            CurrentRoom.Look(true);
 
             return true;
         }

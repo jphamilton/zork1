@@ -1,5 +1,4 @@
 ﻿using Zork1.Handlers;
-using Zork1.Library.Locations;
 using Zork1.Library.Things;
 using Zork1.Things;
 
@@ -16,20 +15,18 @@ public static class MovePlayer
 
     public static bool To(Room room, bool showRoomDesc = true)
     {
-        Player.Location = Move(room, showRoomDesc);
+        Move(room, showRoomDesc);
         return true;
     }
 
-    private static Room Move(Room room, bool showRoomDesc = true)
+    private static void Move(Room room, bool showRoomDesc)
     {
-        // this is the actual room the player will be in, even though he could be moving between "Darkness" rooms
-        Room realRoom = room;
-        var goingToDryLand = room.DryLand;
+        var previous = Player.Location;
 
         if (room.RMUNGBIT)
         {
             Output.Print(room.Description);
-            return Player.Location;
+            return;
         }
 
         if (Player.InVehicle)
@@ -37,35 +34,38 @@ public static class MovePlayer
             var boat = Player.Parent;
             var onWater = boat.Parent.WaterRoom;
 
-            if (goingToDryLand && !onWater)
+            if (room.DryLand && !onWater)
             {
                 // you're in a boat, but the boat is on shore
                 Output.Print($"You can't go there in a {boat}.");
-                return (Room)boat;
+                return;
             }
 
-            if (goingToDryLand && !Player.Location.DryLand && !Flags.Dead)
+            if (room.DryLand && !previous.DryLand && !Flags.Dead)
             {
                 // landing on shore
                 Output.Print($"The {boat} comes to a rest on the shore.");
             }
 
+            // the player stays aboard
             boat.Move(room);
         }
         else
         {
-            if (!goingToDryLand)
+            if (!room.DryLand)
             {
                 // trying to move from land to water without boat
                 Output.Print("You can't go there without a vehicle.");
-                return Player.Location;
+                return;
             }
 
             Player.Location = room;
         }
 
-        var wasLit = State.Lit;
+        // leave the old room before entering the new one: both can control the same daemon
+        previous?.GetAfterRoutine(typeof(Exit))?.Invoke();
 
+        var wasLit = State.Lit;
         var isLit = Query.Light(room);
 
         State.Lit = isLit;
@@ -73,12 +73,10 @@ public static class MovePlayer
         if (wasLit && !isLit)
         {
             Output.Print("^You have moved into a dark place.");
-            room = Objects.Get<Darkness>();
-            Player.Location = room;
         }
 
         // grue!!!
-        if (!wasLit && !State.Lit && 80 > Random.Number(100))
+        if (!wasLit && !isLit && 80 > Random.Number(100))
         {
             if (Flags.GrueRepellent)
             {
@@ -88,44 +86,30 @@ public static class MovePlayer
             {
                 var location = Player.InVehicle ? Player.Parent.Name : "room";
                 Player.JigsUp($"Oh, no! A lurking grue slithered into the {location} and devoured you!");
-                return Player.Location;
+                return;
             }
         }
 
-        if (!room.Visited)
+        if (showRoomDesc)
         {
-            if (showRoomDesc)
-            {
-                CurrentRoom.Look(false, isLit);
-            }
-
-            if (room.Initial?.Invoke() == false)
-            {
-                return Player.Location;
-            }
+            CurrentRoom.Look(false, isLit);
         }
-        else
+
+        room.Initial?.Invoke();
+
+        Score.ScoreObject(room);
+
+        if (Player.Location != room)
         {
-            if (!isLit && room.Visited)
-            {
-                // in the dark
-            }
-            else
-            {
-                if (showRoomDesc)
-                {
-                    CurrentRoom.Look(false, isLit);
-                }
-            }
+            // something in the room moved the player on
+            return;
         }
 
-        if (room.TakeValue > 0 && !room.Visited)
+        if (isLit)
         {
-            Score.ScoreObject(room);
+            room.Visited = !room.MazeRoom;
         }
 
-        room.Visited = isLit && !room.MazeRoom;
-
-        return Player.InVehicle ? (Room)Player.Parent : realRoom;
+        room.GetAfterRoutine(typeof(Enter))?.Invoke();
     }
 }

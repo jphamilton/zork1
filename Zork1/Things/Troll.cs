@@ -31,7 +31,7 @@ public class Troll : Villain
         Before<Listen>(() => Print("Every so often the troll says something, probably uncomplimentary, in his guttural tongue."));
         Before<Hello>(() =>
         {
-            if (!Flags.Troll)
+            if (Flags.Troll)
             {
                 return Print("Unfortunately, the troll can't hear you.");
             }
@@ -75,6 +75,7 @@ public class Troll : Villain
             if (20 > Random.Number(100) && (Noun is NastyKnife || Noun is Sword || Noun == bloody_axe))
             {
                 Noun.Remove();
+                troll.Fight = false;
                 troll.Remove();
                 troll.OnKilled();
                 Flags.Troll = true;
@@ -112,7 +113,7 @@ public class Troll : Villain
             bloody_axe.Move(troll);
             Description = NastyTroll;
 
-            if (Location.Has(troll))
+            if (!Location.Has(troll))
             {
                 return true;
             }

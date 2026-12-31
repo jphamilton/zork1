@@ -78,26 +78,6 @@ public static class Query
         }
     }
 
-    public static int CCount(Object obj)
-    {
-        int count = 0;
-        GetCount(obj, ref count);
-        return count;
-    }
-
-    private static void GetCount(Object obj, ref int count)
-    {
-        if (obj.Parent != Player.Instance || !obj.Clothing || !obj.Worn)
-        {
-            count++;
-        }
-
-        if (obj.Children != null)
-        {
-            foreach (var child in obj.Children)
-            {
-                GetCount(child, ref count);
-            }
-        }
-    }
+    // Things held directly. A sack counts once, whatever is in it.
+    public static int CCount(Object obj) => obj.Children.Count(x => !x.Clothing || !x.Worn);
 }

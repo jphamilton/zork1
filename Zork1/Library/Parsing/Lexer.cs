@@ -53,7 +53,8 @@ public static class Lexer
             // "go in" and "go out" become enter and exit
             // "go in window" becomes "enter window"
             // "go up/down" becomes "climb up/down"
-            if (frame.Verb == "go")
+            // "go around house" keeps the verb, and what follows is an ordinary object
+            if (frame.Verb == "go" && frame.Prep == null)
             {
                 HandleGo(frame, tokens, token, i);
                 continue;
@@ -276,6 +277,10 @@ public static class Lexer
             else if (token == "up" || token == "down")
             {
                 frame.Verb = "climb";
+                frame.Prep = token;
+            }
+            else if (Dictionary.Prepositions.Contains(token) && !Dictionary.Directions.Contains(token))
+            {
                 frame.Prep = token;
             }
             else
